@@ -43,7 +43,7 @@ def run():
                     page.get_by_role("heading",name="Bonjour, Today.",exact=True).wait_for(timeout=10000)
                     page.get_by_role("button",name="Commencer le rituel du jour",exact=True).click()
                     page.get_by_role("heading",name="Comment te sens-tu aujourd’hui ?",exact=True).wait_for(timeout=10000)
-                    page.locator(".ritual-stages button").nth(2).click()
+                    page.locator(".ritual-stages button").nth(1).click()
                     original="Keep this personal text unchanged."
                     page.locator("[data-field=text]").fill(original)
                     page.wait_for_timeout(800)
