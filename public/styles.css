@@ -88,3 +88,7 @@ button,input,textarea,select{transition:background .16s,border-color .16s,box-sh
 .cell:not(.filled){background:transparent;border:1px solid var(--line);opacity:.85}
 .cell:not(.filled):disabled{background:var(--line);border:0;opacity:.22}
 @media(max-width:680px){.sidebar{padding:6px max(5px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));box-shadow:0 -4px 20px #273c2010}.nav button{min-height:48px}}
+[hidden]{display:none!important}
+.swatch.empty-swatch{background:transparent!important;border:1px solid var(--line)}
+.keyboard-hint{text-align:right;margin-top:8px;font-size:11px;color:var(--muted)}
+@media(hover:none){.keyboard-hint{display:none}}

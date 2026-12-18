@@ -215,6 +215,9 @@ def dispatch(env,start):
         if not user:
             return json_error(start,401,"Sign in to continue.")
         uid=user["id"]
+        expected_account=env.get("HTTP_X_STILL_ACCOUNT")
+        if expected_account and expected_account!=uid:
+            return json_error(start,401,"Account changed. Unlock the correct journal.")
         if path=="/api/me" and method=="GET":
             return response(start,200,dict(user))
         if path=="/api/logout" and method=="POST":
