@@ -32,7 +32,7 @@ def run():
                     page.get_by_role("button",name="Konto erstellen",exact=True).click()
                     page.locator("#first-name").fill("Today")
                     page.locator("#email").fill("language@example.test")
-                    page.locator("#password").fill("synthetic private testing password")
+                    page.locator("input[name=password]").fill("synthetic private testing password")
                     page.get_by_role("button",name="Konto erstellen",exact=True).click()
                     page.get_by_role("heading",name="Hallo, Today.",exact=True).wait_for(timeout=10000)
                     page.get_by_role("button",name="Einstellungen",exact=True).click()

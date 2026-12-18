@@ -1,5 +1,5 @@
-const CACHE='still-shell-v7';
-const ASSETS=['/','/index.html','/styles.css','/app.js','/store.js','/trackers.js','/insights.js','/insight-charts.js','/insight-charts.css','/manifest.webmanifest','/icon.png','/icon-512.png','/cover.jpg','/carpet.js','/carpet.css','/i18n.js','/tracker-language.js'];
+const CACHE='still-shell-v8';
+const ASSETS=['/','/index.html','/styles.css','/app.js','/store.js','/trackers.js','/insights.js','/insight-charts.js','/insight-charts.css','/manifest.webmanifest','/icon.png','/icon-512.png','/cover.jpg','/carpet.js','/carpet.css','/i18n.js','/tracker-language.js','/select-ui.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('still-shell-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const url=new URL(e.request.url);if(e.request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;if(!ASSETS.includes(url.pathname)&&e.request.mode!=='navigate')return;e.respondWith(fetch(e.request).then(resp=>{if(resp.ok){const clone=resp.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(e.request,clone)))}return resp}).catch(async()=>await caches.match(e.request)||(e.request.mode==='navigate'?await caches.match('/'):Response.error())))});

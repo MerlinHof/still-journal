@@ -144,7 +144,7 @@ export class Vault{
  get(id){return this.records[id]?.data}
  set(id,data){if(this.closed||this.closing)throw Error('The journal is locked.');const r=this.records[id]||{revision:0};this.records[id]={revision:r.revision,data:structuredClone(data)};this.pending[id]=true;if(this.conflicts[id])this.conflicts[id].local=structuredClone(data);this.onStatus('Saving on device…');const saved=this.persist();saved.then(()=>{if(this.closed||this.closing)return;this.onStatus(this.online?'Saved on device · syncing':'Saved on device · offline');clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),500)}).catch(()=>this.onStatus('Device storage failed — keep this tab open'));return saved}
  sync(){if(this.closed||!this.user)return Promise.resolve();if(this.activeSync)return this.activeSync;this.activeSync=this.runSync().finally(()=>{this.activeSync=null});return this.activeSync}
- async runSync(){this.busy=true;try{
+ async runSync(){this.busy=true;let refreshed=false;try{
  await this.persistChain;
  const u=await api('me','GET',undefined,this.user.id);if(u.id!==this.user.id)throw Object.assign(Error('Account changed'),{status:401});this.online=true;
  const manifest=await api('records/manifest','GET',undefined,this.user.id),localByOpaque=new Map();for(const id of Object.keys(this.records))localByOpaque.set(await this.opaqueId(id),id);
@@ -158,14 +158,14 @@ export class Vault{
     this.records[r.id]=r;delete this.pending[r.id];delete this.conflicts[r.id];
    }else this.conflicts[r.id]={remote:r.data,revision:r.revision,local:l.data,rollback:!!this.conflicts[r.id]?.rollback};
   }
- }else this.records[r.id]=r}}
+ }else {this.records[r.id]=r;refreshed=true}}}
  const remoteIds=new Set(manifest.map(r=>r.id));
  for(const [id,r] of Object.entries(this.records)){
   if(r.revision>0&&!remoteIds.has(await this.opaqueId(id)))
    this.conflicts[id]={remote:null,revision:0,local:r.data,rollback:true};
  }
  for(const id of Object.keys(this.pending)){if(this.conflicts[id])continue;const r=this.records[id],data=structuredClone(r.data);try{const result=await api('records','PUT',await this.seal(id,data,r.revision),this.user.id);const current=this.records[id];this.records[id]={...current,revision:result.revision};if(current===r)delete this.pending[id]}catch(e){if(e.status===409){const remote=e.body.envelope?await this.unseal(e.body):{data:null,revision:0};this.conflicts[id]={remote:remote.data,local:this.records[id].data,revision:remote.revision};continue}throw e}}
- await this.persist();this.onStatus(Object.keys(this.conflicts).length?'Review sync conflicts':Object.keys(this.pending).length?'Saved on device · syncing':'Synced privately');this.onUpdate();
+ await this.persist();this.onStatus(Object.keys(this.conflicts).length?'Review sync conflicts':Object.keys(this.pending).length?'Saved on device · syncing':'Synced privately');if(refreshed)this.onUpdate();
  }catch(e){this.online=false;this.onStatus(e.status===401?'Session expired · sign in again':e.offline?'Saved on device · offline':'Sync error · local draft kept');try{await this.persist()}catch{this.onStatus('Device storage failed — keep this tab open')}}finally{this.busy=false;if(!this.closed&&!this.closing&&this.online&&Object.keys(this.pending).some(id=>!this.conflicts[id])){clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),500)}}}
  resolve(id,choice){
  const c=this.conflicts[id];if(!c||!['remote','local'].includes(choice)||this.closed||this.closing)return;

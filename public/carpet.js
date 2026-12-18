@@ -2,7 +2,8 @@
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const color = c => /^#[0-9a-f]{6}$/i.test(c ?? '') ? c : '#8ca294';
 const defaultLabels = t => ({
- all:t('All questions'), order:t('Journal order'), alphabetical:t('A to Z'), most:t('Most answered'), least:t('Least answered'),
+ highlights:t('Highlights'), all:t('All questions'), order:t('Journal order'), alphabetical:t('A to Z'), most:t('Most answered'), least:t('Least answered'),
+ move:t('Reorder charts'), earlier:t('Move earlier'), later:t('Move later'),
  category:t('Question category'), sort:t('Sort charts'), expand:t('Expand'), none:t('No answer'), recorded:t('Recorded'),
  some:t('Multiple selections'), legacy:t('Earlier answers'), readout:t('Select a day'), writing:t('Writing'),
  reflection:t('Reflection'), text:t('Journal writing'), memory:t('One thing to remember'), intention:t('Intention for tomorrow'),
@@ -17,7 +18,9 @@ const companions = [
 const exists = x => x!=null && (typeof x==='string'?Boolean(x.trim()):Array.isArray(x)?x.some(exists):typeof x!=='object');
 const numericScale=['#d6dfcd','#b2c7af','#96b195','#6f947b','#456a57'];
 const pad = n => String(n).padStart(2,'0');
-export function makePlotData({entries,trackers,year,today,locale,labels={},t=plain,trackerName=t=>t.name,optionLabel=(t,label)=>label,groupLabel=g=>g}) {
+export const highlightedPlots = Object.freeze(['mood','home','stress','energy','sleep','activity','food','freedom','journal:text','journal:reflection']);
+
+export function makePlotData({entries,trackers,year,today,locale,manualOrder=[],labels={},t=plain,trackerName=t=>t.name,optionLabel=(t,label)=>label,groupLabel=g=>g}) {
  const L={...defaultLabels(t),...labels};
  const validRows=entries.filter(e=>!e.deleted && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.date<=today);
  const variants=[...trackers.map(t=>({...t,name:trackerName(t),displayOptions:Object.fromEntries((t.options||[]).map(o=>[o.label,optionLabel(t,o.label)]))})),...companions.map(([name,field,c])=>({id:'journal:'+field,field,name:L[name],group:'journal:writing',type:'text',color:c}))].filter(t=>!t.hidden);
@@ -40,17 +43,29 @@ export function makePlotData({entries,trackers,year,today,locale,labels={},t=pla
    byYear.get(y).set(e.date,value);
   }
  }
- const groups=[{id:'all',name:L.all},...[...new Set(variants.map(t=>t.group||''))].map(group=>({id:group,name:group==='journal:writing'?L.writing:groupLabel(group)}))];
+ const groups=[{id:'highlights',name:L.highlights},{id:'all',name:L.all},...[...new Set(variants.map(t=>t.group||''))].map(group=>({id:group,name:group==='journal:writing'?L.writing:groupLabel(group)}))];
  const collator=new Intl.Collator(locale,{sensitivity:'base',numeric:true});
- function list(group='all',sort='order',atYear=year) {
-  const rows=variants.filter(t=>group==='all'||(t.group||'')===group);
+ const rank = new Map((Array.isArray(manualOrder)?manualOrder:[]).filter(id=>typeof id==='string').map((id,i)=>[id,i]));
+ const ordered=rank.size?[...variants].sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity)):variants;
+ function list(group='highlights',sort='order',atYear=year) {
+  const rows=ordered.filter(t=>group==='all'||(group==='highlights'?highlightedPlots.includes(t.id):(t.group||'')===group));
   const n=t=>data.get(t.id).years.get(atYear)?.size||0;
   if(sort==='alphabetical') rows.sort((a,b)=>collator.compare(a.name,b.name));
   if(sort==='most') rows.sort((a,b)=>n(b)-n(a));
   if(sort==='least') rows.sort((a,b)=>n(a)-n(b));
   return rows;
  }
- return {data,groups,list,labels:L};
+ function reorder(id,target,group='highlights'){
+  const visible=list(group,'order').map(t=>t.id);
+  const from=visible.indexOf(id),to=visible.indexOf(target);
+  if(from<0||to<0||from===to)return null;
+  const slots=new Set(visible);
+  // A filtered view may reorder its own slots, never an unseen card.
+  visible.splice(to,0,visible.splice(from,1)[0]);
+  let idx=0;
+  return ordered.map(({id})=>slots.has(id)?visible[idx++]:id);
+ }
+ return {data,groups,list,reorder,labels:L};
 }
 export function createCarpet(options) {
  const {year,today,locale}=options;
@@ -77,7 +92,7 @@ export function createCarpet(options) {
   return select('plot-group',L.category,model.groups.map(g=>[g.id,g.name]),group)+select('plot-sort',L.sort,comparators.map(k=>[k,L[k]]),sort);
  }
  const get=id=>model.data.get(id)?.tracker;
- function render(t,expanded=false,y=year,comparedYear=null) {
+ function render(t,expanded=false,y=year,comparedYear=null,moving=null) {
   const years=model.data.get(t.id)?.years||new Map(), rows=years.get(y)||new Map();
   const nq=t.type==='number'||t.type==='duration';
   const categories=t.type==='choice'||['multichoice','multiple','multi','multi-choice','multi-select'].includes(t.type);
@@ -120,7 +135,10 @@ export function createCarpet(options) {
    if(marks.multi)legend+=swatch(L.some,'linear-gradient(135deg,#9cae91 50%,#b49eae 50%)');
    if(marks.legacy)legend+=swatch(L.legacy,neutral);
   } else if(!nq) legend=swatch(L.recorded,neutral);
-  return `<section class="panel plot ${expanded?'plot-expanded':''}"><div class="section-title"><div><h3>${esc(t.name)}</h3><small>${esc(L.observationCount(nf.format(rows.size),y,rows.size))}</small></div>${expanded?'':`<button class="button ghost" type="button" data-action="expand-plot" data-id="${esc(t.id)}" aria-label="${esc(L.expand+' '+t.name)}">${esc(L.expand)}</button>`}</div><div class="plot-scroll"><div class="plot-grid" data-carpet-grid>${cells}</div></div><div class="plot-foot"><div class="legend">${legend}<span><i class="swatch empty-swatch"></i>${esc(L.none)}</span></div><output class="plot-readout">${esc(L.readout)}</output></div></section>`;
+  const shift = (target,direction,label)=>`<button class="carpet-shift" type="button" data-action="move-plot" data-id="${esc(t.id)}" data-target="${esc(target||'')}" data-direction="${direction}" aria-label="${esc(label+' · '+t.name)}" title="${esc(label)}" ${target?'':'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${direction==='up'?'m4.5 9.5 3.5-3.5 3.5 3.5':'m4.5 6.5 3.5 3.5 3.5-3.5'}"/></svg></button>`;
+  const reordering=!expanded&&moving?.reorder;
+  const grip=reordering?`<span class="carpet-grip" title="${esc(L.move)}" aria-hidden="true"><svg viewBox="0 0 16 16">${[4,8,12].map(y=>`<circle cx="6" cy="${y}" r="1"/><circle cx="10" cy="${y}" r="1"/>`).join('')}</svg></span>`:'';
+  return `<section class="panel plot ${expanded?'plot-expanded':''}" ${reordering?`data-carpet-sortable="${esc(t.id)}"`:''}><div class="section-title"><div class="carpet-heading">${grip}<div><h3>${esc(t.name)}</h3><small>${esc(L.observationCount(nf.format(rows.size),y,rows.size))}</small></div></div>${expanded?'':`<div class="carpet-actions">${reordering?shift(moving.up,'up',L.earlier)+shift(moving.down,'down',L.later):''}<button class="button ghost" type="button" data-action="expand-plot" data-id="${esc(t.id)}" aria-label="${esc(L.expand+' '+t.name)}">${esc(L.expand)}</button></div>`}</div><div class="plot-scroll"><div class="plot-grid" data-carpet-grid>${cells}</div></div><div class="plot-foot"><div class="legend">${legend}<span><i class="swatch empty-swatch"></i>${esc(L.none)}</span></div><output class="plot-readout">${esc(L.readout)}</output></div></section>`;
  }
  return {...model,get,render,controls};
 }
@@ -139,4 +157,71 @@ export function carpetKeydown(event) {
  const key=`${y}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
  const target=cell.closest('[data-carpet-grid]').querySelector(`[data-date="${key}"]:enabled`);
  if(target){event.preventDefault();const grid=cell.closest('[data-carpet-grid]');grid.querySelector('[tabindex="0"]')?.setAttribute('tabindex','-1');target.tabIndex=0;target.focus();}
+}
+
+/** Pointer drag from the grip only. No markup changes until the app persists the drop. */
+export function installCarpetReorder(root,onMove){
+ const doc=root.ownerDocument,win=doc.defaultView;
+ let drag=null;
+ const find = (x,y)=>doc.elementFromPoint(x,y)?.closest('[data-carpet-sortable]')||null;
+ function clear(){
+  if(!drag)return;
+  drag.target?.classList.remove('carpet-drop');
+  drag.card.classList.remove('carpet-dragging');
+  if(drag.raf)win.cancelAnimationFrame(drag.raf);
+  drag=null;
+ }
+ function position(){
+  if(!drag||!drag.started)return;
+  const target=find(drag.x,Math.max(1,Math.min(win.innerHeight-1,drag.y)));
+  if(target===drag.target)return;
+  drag.target?.classList.remove('carpet-drop');
+  drag.target=target!==drag.card?target:null;
+  drag.target?.classList.add('carpet-drop');
+ }
+ function carry(){
+  if(!drag||!drag.started)return;
+  const near=64, distance=drag.y<near?drag.y-near:drag.y>win.innerHeight-near?drag.y-(win.innerHeight-near):0;
+  if(distance)win.scrollBy(0,Math.sign(distance)*Math.min(16,Math.ceil(Math.abs(distance)/4)));
+  position();
+  drag.raf=win.requestAnimationFrame(carry);
+ }
+ const start=e=>{
+  if(e.button!==0||!e.isPrimary||drag)return;
+  const grip=e.target.closest?.('.carpet-grip'),card=grip?.closest('[data-carpet-sortable]');
+  if(!card)return;
+  drag={card,grip,id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,started:false};
+  grip.setPointerCapture?.(e.pointerId);
+ };
+ const move=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(!drag.card.isConnected){clear();return;}
+  drag.x=e.clientX;drag.y=e.clientY;
+  if(!drag.started&&Math.hypot(drag.x-drag.sx,drag.y-drag.sy)>=7){
+   drag.started=true;
+   drag.card.classList.add('carpet-dragging');
+   carry();
+  }
+ };
+ const finish=e=>{
+  if(drag?.id!==e.pointerId)return;
+  position();
+  const id=drag.card.dataset.carpetSortable,destination=drag.started&&drag.target?.dataset.carpetSortable;
+  clear();
+  if(destination&&destination!==id)onMove(id,destination);
+ };
+ const key=e=>{if(e.key==='Escape')clear();};
+ root.addEventListener('pointerdown',start);
+ root.addEventListener('pointermove',move);
+ root.addEventListener('pointerup',finish);
+ root.addEventListener('pointercancel',clear);
+ doc.addEventListener('keydown',key);
+ return ()=>{
+  clear();
+  root.removeEventListener('pointerdown',start);
+  root.removeEventListener('pointermove',move);
+  root.removeEventListener('pointerup',finish);
+  root.removeEventListener('pointercancel',clear);
+  doc.removeEventListener('keydown',key);
+ };
 }

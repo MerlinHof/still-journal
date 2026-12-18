@@ -157,3 +157,12 @@ To add a language, extend `public/i18n.js` for interface text and
 `public/tracker-language.js` for the default tracker catalog and reflection
 prompts. Keep tracker IDs and canonical option values stable; translate only
 at the point of display.
+
+### Still 2.1
+
+Check-in, Write and Close are the three daily steps. Existing reflections remain
+available in the journal and exports. The sidebar carries date and sync status.
+Highlights is the default year view; in **Your order**, use the grip or arrow
+buttons to reorder charts. This preference syncs inside the encrypted vault.
+The sign-in form supports browser Password AutoFill and a show/hide control;
+the browser or password manager decides whether to offer to save a password.

@@ -8,3 +8,22 @@
 .plot-scroll [data-carpet-grid] .cell:focus-visible{z-index:2;opacity:1}
 @media(min-width:1051px){.carpet-filter{min-width:150px;max-width:225px}}
 @media(max-width:680px){.carpet-filter{min-width:calc((100% - 10px)/2);flex:1}.carpet-filter>select{font-size:16px}}
+.carpet-heading,.carpet-actions{display:flex;align-items:center;gap:7px;min-width:0}
+.carpet-actions{gap:2px;flex-shrink:0}
+.carpet-actions .button{padding-inline:9px}
+.carpet-grip,.carpet-shift{display:grid;place-items:center;flex:none;width:36px;height:36px;color:var(--muted);background:transparent;border:0;border-radius:100px;padding:0;touch-action:none}
+.carpet-grip{width:26px;margin-left:-7px;cursor:grab;user-select:none;-webkit-user-select:none}
+.carpet-shift{cursor:pointer}
+.carpet-shift:disabled{opacity:.25;cursor:default}
+.carpet-shift:enabled:hover,.carpet-grip:hover{background:var(--soft);color:var(--ink)}
+.carpet-shift svg,.carpet-grip svg{width:16px;height:16px}
+.carpet-shift svg path{fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.carpet-grip svg circle{fill:currentColor}
+.plot.carpet-dragging{opacity:.72}
+.plot.carpet-drop{outline:2px solid var(--accent);outline-offset:-3px}
+.plot.carpet-dragging .carpet-grip{cursor:grabbing}
+@media(max-width:680px){
+ .carpet-actions .button{font-size:.77rem}
+ .carpet-shift{width:40px;height:44px}
+ .carpet-grip{width:32px;height:44px}
+}

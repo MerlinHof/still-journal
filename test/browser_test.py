@@ -71,14 +71,27 @@ def run(screenshots):
                 if not screenshots:
                     page.get_by_role("button",name="Create account",exact=True).click()
                     page.locator("#first-name").fill("Alex")
-                page.locator("#email").fill(EMAIL);page.locator("#password").fill(PASSWORD)
+                page.locator("#email").fill(EMAIL);page.locator("input[name=password]").fill(PASSWORD)
+                page.get_by_role("button",name="Show password").click()
+                assert page.locator("input[name=password]").get_attribute("type")=="text"
+                page.get_by_role("button",name="Hide password").click()
+                assert page.locator("input[name=password]").get_attribute("type")=="password"
                 page.get_by_role("button",name="Sign in" if screenshots else "Create account",exact=True).click()
                 page.get_by_role("heading",name="Today" if screenshots else "Hello, Alex.",exact=True).wait_for(timeout=60000)
                 page.get_by_role("button",name="Settings",exact=True).click()
                 page.locator("#display-name").fill("Alex")
                 page.get_by_role("button",name="Today",exact=True).click()
                 page.wait_for_timeout(800);shot("today")
+                hero=page.locator(".hero")
+                page.wait_for_timeout(320)
+                original=hero.bounding_box()
+                for target in [hero,page.locator(".hero-photo"),page.locator(".hero h2"),page.locator(".hero .primary"),page.locator(".hero [data-action=quick-write]")]:
+                    target.hover()
+                    page.wait_for_timeout(150)
+                    assert abs(hero.bounding_box()["height"]-original["height"])<1
+                assert page.locator(".topline").count()==0
                 page.get_by_role("button",name="Begin today’s ritual").click()
+                assert page.locator("[aria-current=step]").inner_text()=="Check-in"
                 page.get_by_role("heading",name="How did you feel today?").wait_for();shot("ritual")
                 page.get_by_role("button",name="Good",exact=True).click()
                 page.get_by_role("button",name="Joy",exact=True).click()
@@ -88,13 +101,15 @@ def run(screenshots):
                 page.get_by_role("button",name="A little",exact=True).click()
                 page.get_by_role("heading",name="What was behind the tears?").wait_for()
                 page.get_by_role("button",name="Relief",exact=True).click()
-                page.get_by_role("button",name="Reflect",exact=True).click();page.locator("[data-field=reflection]").fill("I found a quiet moment today and noticed the evening light.")
-                page.get_by_role("button",name="Write",exact=True).click();page.locator("[data-field=text]").fill("I walked beside the water today. The trees were still and the light was soft.\n\nI want to make more room for moments like this, without rushing through them.")
+                page.get_by_role("button",name="Write",exact=True).click();assert page.locator("[aria-current=step]").inner_text()=="Write";page.locator("[data-field=text]").fill("I walked beside the water today. The trees were still and the light was soft.\n\nI want to make more room for moments like this, without rushing through them.")
                 shot("writing")
                 page.get_by_role("button",name="Close",exact=True).click();page.locator("[data-field=memory]").fill("A walk beside the water")
                 page.locator("[data-field=grateful]").fill("Morning light");page.locator("[data-field=intention]").fill("Take a slow morning.");page.get_by_role("button",name="Close the day").click()
                 page.wait_for_timeout(1400)
                 page.get_by_role("button",name="Your year",exact=True).click();page.get_by_role("heading",name="Your year",exact=True).wait_for();shot("year")
+                assert page.locator("#plot-group").input_value()=="highlights"
+                page.locator('[data-action=move-plot][data-direction=down]:enabled').first.click()
+                page.locator("#plot-group").select_option("all")
                 page.locator("#plot-sort").select_option("most")
                 page.get_by_role("heading",name="Gratitude",exact=True).last.wait_for()
                 page.get_by_role("button",name="Expand Mood").click();page.locator("dialog").wait_for();page.get_by_role("button",name="Close dialog").click()
@@ -125,7 +140,7 @@ def run(screenshots):
                 assert "RRULE:FREQ=DAILY" in Path(ev.value.path()).read_text()
                 page.wait_for_timeout(1200)
                 page.locator("#theme").select_option("dark");page.get_by_role("button",name="Today",exact=True).click();shot("dark")
-                page.locator(".topline [data-action=sync]").click();page.wait_for_timeout(1000)
+                page.locator(".sidebar-sync").first.click();page.wait_for_timeout(1000)
                 page.reload();page.get_by_role("heading",name="Hello, Alex.",exact=True).wait_for()
                 # Offline edits, then another browser context reads decrypted synced data.
                 context.set_offline(True)
@@ -134,7 +149,7 @@ def run(screenshots):
                 page.wait_for_timeout(700)
                 context.set_offline(False);page.wait_for_timeout(1800)
                 mobile=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,color_scheme="light",locale="en-US")
-                mp=mobile.new_page();mp.on("pageerror",lambda e:errors.append(str(e)));mp.goto(BASE);mp.locator("#email").fill(EMAIL);mp.locator("#password").fill(PASSWORD)
+                mp=mobile.new_page();mp.on("pageerror",lambda e:errors.append(str(e)));mp.goto(BASE);mp.locator("#email").fill(EMAIL);mp.locator("input[name=password]").fill(PASSWORD)
                 mp.get_by_role("button",name="Sign in",exact=True).click()
                 mp.get_by_role("heading",name="Hello, Alex.",exact=True).wait_for(timeout=60000)
                 mp.get_by_text("Mood · Wonderful",exact=True).wait_for(timeout=10000)

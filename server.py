@@ -35,7 +35,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 FILES = {"/": "index.html", **{"/" + name: name for name in [
     "index.html", "app.js", "store.js", "trackers.js", "insights.js", "styles.css",
-    "insight-charts.js", "insight-charts.css", "carpet.js", "carpet.css", "i18n.js", "tracker-language.js",
+    "insight-charts.js", "insight-charts.css", "carpet.js", "carpet.css", "select-ui.js", "i18n.js", "tracker-language.js",
     "manifest.webmanifest", "sw.js", "icon.png", "icon-512.png", "cover.jpg"
 ]}}
 STATUS = {200:"OK",400:"Bad Request",401:"Unauthorized",403:"Forbidden",404:"Not Found",

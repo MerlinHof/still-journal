@@ -2,6 +2,15 @@
  * Translate display labels before escaping HTML. Interpolated values are not
  * translated, so a person's name and original writing stay exactly as entered. */
 const messages = {
+ "Show password":["Passwort anzeigen","Afficher le mot de passe"],
+ "Hide password":["Passwort verbergen","Masquer le mot de passe"],
+ "Enter your first name.":["Gib deinen Vornamen ein.","Saisis ton prénom."],
+ "Your order":["Deine Reihenfolge","Ton ordre"],
+ "Move earlier":["Nach vorne verschieben","Déplacer vers le début"],
+ "Move later":["Nach hinten verschieben","Déplacer vers la fin"],
+ "Reorder chart":["Diagramm verschieben","Déplacer le graphique"],
+ "Chart order saved.":["Reihenfolge gespeichert.","Ordre enregistré."],
+
  "+ Add option": [
   "+ Option hinzufügen",
   "+ Ajouter une option"

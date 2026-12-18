@@ -34,7 +34,7 @@ test('shows unanswered inactive nonhidden charts and orders common and custom ch
  const p=makePlotData(args);
  assert.equal(p.list('all','most')[0].id,'duration');
  assert.equal(p.list('Activities','alphabetical')[0].id,'own');
- assert.ok(p.list().some(t=>t.id==='journal:grateful'));
+ assert.ok(p.list('all').some(t=>t.id==='journal:grateful'));
  assert.equal(p.list('journal:writing','least')[0].id,'journal:memory');
 });
 test('renders leap day, categorical stripes, prior/current numeric scale and no private prose',()=>{
@@ -57,4 +57,30 @@ test('display aliases translate labels without modifying saved data keys',()=>{
  assert.doesNotMatch(html,/>Good</);
  assert.match(p.controls({group:'Feelings',sort:'most'}),/Gefühle/);
  assert.match(p.controls({group:'Feelings',sort:'most'}),/Sortierung/);
+});
+test('Highlights are a curated default and all questions remain available',()=>{
+ const p=makePlotData(args);
+ assert.equal(p.groups[0].id,'highlights');
+ assert.deepEqual(p.list().map(t=>t.id),['mood','journal:reflection','journal:text']);
+ assert.equal(p.list('all').length,10);
+});
+test('manual moves stay within category, retain other group slots, and survive a new model',()=>{
+ const p=makePlotData(args), input=p.list('all').map(t=>t.id);
+ const next=p.reorder('duration','multi','Activities');
+ assert.equal(next[input.indexOf('mood')],'mood');
+ const restored=makePlotData({...args,manualOrder:next});
+ assert.deepEqual(restored.list('Activities').map(t=>t.id),['duration','multi','own']);
+ assert.deepEqual(restored.list('Activities','alphabetical').map(t=>t.id),['own','multi','duration']);
+ assert.equal(p.reorder('duration','mood','Activities'),null);
+ assert.equal(p.reorder('duration','duration','Activities'),null);
+});
+test('reorder controls appear only in editable view with meaningful native buttons',()=>{
+ const p=createCarpet(args);
+ const html=p.render(p.get('duration'),false,2024,null,{reorder:true,up:'multi',down:null});
+ assert.match(html,/data-carpet-sortable="duration"/);
+ assert.match(html,/class="carpet-grip"/);
+ assert.match(html,/data-target="multi"/);
+ assert.match(html,/aria-label="Move earlier · Time"/);
+ assert.match(html,/aria-label="Move later · Time" title="Move later" disabled/);
+ assert.doesNotMatch(p.render(p.get('duration'),true),/data-action="move-plot"/);
 });
