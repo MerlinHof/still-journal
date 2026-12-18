@@ -108,6 +108,9 @@ def run(screenshots):
                 assert page.locator(".topline").count()==0
                 page.get_by_role("button",name="Begin today’s ritual").click()
                 assert page.locator("[aria-current=step]").inner_text()=="Check-in"
+                stages=page.locator(".ritual-stages")
+                widths=stages.locator("button").evaluate_all("bs=>bs.map(b=>b.offsetWidth)")
+                assert len(widths)==3 and max(widths)-min(widths)<=1 and sum(widths)>stages.evaluate("el=>el.clientWidth")*.94
                 page.get_by_role("heading",name="How did you feel today?").wait_for();shot("ritual")
                 page.get_by_role("button",name="Good",exact=True).click()
                 page.get_by_role("button",name="Joy",exact=True).click()
@@ -131,6 +134,17 @@ def run(screenshots):
                     assert max(heights)-min(heights)<2,heights
                     assert page.locator(".year-secondary").bounding_box()["y"]+1>=page.locator(".year-primary").bounding_box()["y"]
                 aligned()
+                def check_grid(p):
+                    grid=p.locator("[data-carpet-grid]").first
+                    geometry=grid.evaluate("""el=>{
+                        const cells=[...el.querySelectorAll('.cell')].map(c=>c.getBoundingClientRect());
+                        return [cells.length, cells[0].width, cells[0].height,
+                                cells[30].top-cells[0].top, cells[31].left-cells[0].left,
+                                cells[31].top-cells[0].top, el.scrollWidth-el.clientWidth];
+                    }""")
+                    count,w,h,dy,dx,row,overflow=geometry
+                    assert count==372 and w>4 and abs(w-h)<1 and abs(dx)<1 and abs(dy)<1 and row>=h and overflow<=1,geometry
+                check_grid(page)
                 assert page.locator("#plot-group").input_value()=="highlights"
                 page.locator('[data-action=move-plot][data-direction=down]:enabled').first.click()
                 page.locator("#plot-group").select_option("all")
@@ -181,6 +195,11 @@ def run(screenshots):
                 mp.get_by_role("heading",name="Hello, Alex.",exact=True).wait_for(timeout=60000)
                 mp.get_by_text("Mood · Wonderful",exact=True).wait_for(timeout=10000)
                 mp.get_by_role("button",name="Settings",exact=True).click();mp.locator("#theme").select_option("light")
+                mp.get_by_role("button",name="Today",exact=True).click()
+                assert mp.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                mp.get_by_role("button",name="Your year",exact=True).click()
+                check_grid(mp)
+                assert mp.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 mp.get_by_role("button",name="Today",exact=True).click()
                 if screenshots:
                     mp.wait_for_timeout(1000)

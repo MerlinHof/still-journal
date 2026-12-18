@@ -1,16 +1,62 @@
-/** Drawn for Still. No image downloads, fonts, or layout-dependent dimensions. */
-export function journalArt(kind='page'){
- const cover=kind==='cover',closed=kind==='closed',id=cover?'cover':closed?'closed':'page';
- const glyph=closed?'<path d="m219 131 15 15 29-34" fill="none" stroke="#71947c" stroke-width="3"/><circle cx="242" cy="128" r="31" fill="none" stroke="#a2b6a2" stroke-width="1"/>':'<path d="M259 109c16-16 39-21 56-23-8 22-23 42-49 48l-17 4-10 14m10-14 40-35m-44 66h61m-61 13h51" fill="none" stroke="#759584" stroke-width="2"/>';
- return `<svg viewBox="0 0 490 354" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>
- <linearGradient id="${id}-leaf" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f8ecd5"/><stop offset="1" stop-color="#d0dfc8"/></linearGradient>
- <radialGradient id="${id}-pool"><stop stop-color="#cba366" stop-opacity=".30"/><stop offset="1" stop-color="#d0b181" stop-opacity="0"/></radialGradient>
- <pattern id="${id}-paper" width="7" height="9" patternUnits="userSpaceOnUse"><circle cx="1" cy="2" r=".38" fill="#523b20" opacity=".22"/><circle cx="5" cy="6" r=".4" fill="#fff" opacity=".65"/></pattern>
- </defs><ellipse cx="273" cy="171" rx="211" ry="161" fill="url(#${id}-pool)"/><circle cx="343" cy="90" r="49" fill="#c99658" opacity=".15"/>
- <g fill="none" stroke="#9eb198" stroke-width="1.15" opacity=".8"><path d="M357 236q-97 7-183 31M378 245q-86 7-146 29M371 258q-58 6-92 17"/><path d="M167 253c-28-12-47-40-60-73m26 47c-26-2-42-9-53-27 21 3 39 15 53 27Zm-13-20c4-17 1-28-10-43-6 15-3 29 10 43Z"/></g>
- <g transform="rotate(-12 257 185)" stroke-linecap="round" stroke-linejoin="round"><path d="M160 73h187a10 10 0 0 1 10 10v177a10 10 0 0 1-10 10H160Z" fill="#566d5e" opacity=".35" transform="translate(9 12)"/><rect x="144" y="74" width="204" height="201" rx="15" fill="#8ca58e"/><rect x="150" y="72" width="190" height="191" rx="12" fill="url(#${id}-leaf)"/><rect x="150" y="72" width="190" height="191" rx="12" fill="url(#${id}-paper)"/>
- <path d="M174 75v185m7-182v178" stroke="#788e78" opacity=".55" fill="none"/><path d="M195 198h116m-116 13h116m-116 13h97m-97 13h79" stroke="#8da38c" opacity=".48" fill="none"/>
- ${glyph}<path d="M207 260v30l10-7 11 7v-30" fill="#bb815c" opacity=".86"/></g>
- <path d="M397 108v20m-10-10h20M96 124v12m-6-6h12" stroke="#aa8651" opacity=".65" fill="none" stroke-linecap="round"/>
- </svg>`;
+/** A deterministic dusk landscape. All geometry lives inside the cropped art layer. */
+function landscape() {
+  let seed = 43;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const repeat = (n, draw) => Array.from({
+    length: n
+  }, (_, i) => draw(i)).join('');
+  const gradient = (id, colors) => `<linearGradient id="${id}" x2="0" y2="1">${colors.map((c, i) => `<stop offset="${i / (colors.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  function ridge(points, color, trees = 0) {
+    const samples = [];
+    let forest = '';
+    for (let x = 0; x <= 1200; x += 3) {
+      const i = Math.min(Math.floor(x / 100), 11);
+      const y = points[i] + (points[i + 1] - points[i]) * (x / 100 - i) + 3 * Math.sin(x / 17) + 1.4 * Math.cos(x / 6) + random() * 2;
+      samples.push(x + ',' + y.toFixed(1));
+      if (trees) {
+        const h = trees * (.22 + random() ** 3);
+        forest += `M${x - 4} ${Math.round(y + 3)}l4 -${h.toFixed(1)} 4 ${h.toFixed(1)}Z`;
+      }
+    }
+    return `<path fill="${color}" d="M${samples.join(' ')}V348H0Z${forest}"/>`;
+  }
+  const stars = repeat(85, () => `<circle cx="${Math.floor(random() * 1200)}" cy="${Math.floor(random() * 177)}" r="${(.35 + random()).toFixed(2)}"/>`);
+  const glints = repeat(84, i => {
+    const w = 2 + random() * (5 + i / 4);
+    return `M${Math.round(885 + (random() - .5) * (i * 1.6 + 20) - w / 2)} ${Math.round(348 + i * 1.6)}h${Math.round(w)}`;
+  });
+  const pines = repeat(24, i => {
+    const x = 992 + 10 * i;
+    const h = 15 + (i + 1) * (.9 + random() * 5);
+    return `<use href="#pine" transform="translate(${x} ${Math.round(460 - i * 3)}) scale(${(h / 100).toFixed(2)})"/>`;
+  });
+  return `<svg viewBox="0 0 1200 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+   ${gradient('sky', ['#474672', '#99779a', '#eb9c91', '#ffc599', '#ed9c87'])}
+   ${gradient('lake', ['#fdb49b', '#c18798', '#685783'])}
+   <radialGradient id="light"><stop stop-color="#ffe2ae" stop-opacity=".75"/><stop offset="1" stop-color="#ffbf9d" stop-opacity="0"/></radialGradient>
+   <path id="pine" fill="#252641" d="M0-100L-7-72 -3-75 -12-58 -6-60 -15-43 -8-46 -20-25 -11-28 -23-7 -2-12 -2 0H2V-12L23-7 12-29 19-25 8-46 15-43 6-60 12-58 3-75 7-72Z"/>
+   <filter id="grain"><feTurbulence baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="1200" height="480" fill="url(#sky)"/>
+  <circle cx="885" cy="210" r="248" fill="url(#light)"/>
+  <g fill="#fff5da" class="stars">${stars}</g>
+  <circle cx="885" cy="186" r="52" fill="#fff2cc"/>
+  <path fill="#ffe2bf" opacity=".33" d="M662 212q89-15 162-4l97 4Zm229-53 96-3q60-9 137 3ZM520 151q74-14 145 0Z"/>
+  <g fill="none" stroke="#584059" stroke-width="2" stroke-linecap="round"><path d="M733 152q8-1 12 5 4-7 12-8m12 27q6 0 9 4 3-5 8-6m-85-7q5-1 8 3 2-4 7-5"/></g>
+  ${ridge([180, 138, 182, 134, 170, 213, 198, 235, 264, 248, 213, 228, 154], '#bb7785')}
+  ${ridge([174, 220, 200, 194, 228, 181, 223, 261, 274, 295, 250, 195, 203], '#865d82')}
+  ${ridge([187, 221, 201, 240, 245, 222, 266, 280, 318, 303, 279, 257, 205], '#634f75', 10)}
+  ${ridge([230, 254, 265, 231, 249, 230, 282, 312, 331, 343, 318, 282, 249], '#413d61', 22)}
+  <path fill="url(#lake)" d="M0 347h1200v133H0z"/>
+  <path class="glints" stroke="#fff1ba" opacity=".84" stroke-linecap="round" stroke-width="1.7" d="${glints}"/>
+  <path fill="#363557" d="M0 230L510 285 713 347 823 356 700 365 621 387 709 397 0 445ZM1200 301L958 367 1114 377 1200 416Z"/>
+  <path fill="#252641" d="M0 260L489 364 835 480H0ZM1200 364Q1118 391 1040 432L897 480H1200Z"/>
+  ${pines}<use href="#pine" transform="translate(1165 399) scale(2.1)"/>
+  <rect width="100%" height="100%" opacity=".09" filter="url(#grain)"/>
+  </svg>`;
+}
+let scene;
+export function journalArt() {
+  return scene ??= landscape();
 }

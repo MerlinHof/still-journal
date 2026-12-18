@@ -1,0 +1,46 @@
+import { esc, dateLabel, button, icon, header, entryList } from "./components.js";
+import { journalArt } from "./journal-art.js";
+import { t as translate, locale } from "./i18n.js";
+import { dateKey } from "./trackers.js";
+import { trackerName, answerLabel } from "./tracker-language.js";
+function week(entry) {
+  const now = new Date(),
+    start = new Date(now);
+  start.setDate(now.getDate() - (now.getDay() + 6) % 7);
+  return `<div class="week">${Array.from({
+    length: 7
+  }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const k = dateKey(d);
+    return `<button class="day ${entry(k).completed ? 'filled' : ''} ${k === dateKey() ? 'today' : ''}" data-action="open-date" aria-label="${esc(dateLabel(k))}" data-date="${k}" ${k > dateKey() ? 'disabled' : ''}><span>${d.toLocaleDateString(locale(), {
+      weekday: 'short'
+    })}</span><strong>${d.getDate()}</strong><span>${entry(k).completed ? icon('check') : '·'}</span></button>`;
+  }).join('')}</div>`;
+}
+export function todayView({
+  settings,
+  entry,
+  allEntries,
+  trackers
+}) {
+  const d = dateKey(),
+    e = entry(d),
+    n = settings().name?.trim(),
+    recent = allEntries().filter(x => x.date !== d).slice(0, 3);
+  const begun = Object.keys(e.answers || {}).length || e.cursor || e.text || e.reflection || e.grateful || e.memory || e.intention || e.attachments?.length || Object.values(e.notes || {}).some(Boolean);
+  const observed = ['mood', 'home', 'energy', 'freedom'].filter(id => e.answers?.[id] !== undefined);
+  return header(n ? esc(translate('Hello, {name}.', {
+    name: n
+  })) : translate("Today")) + `
+ <section class="today-cover" data-completed="${e.completed ? 'true' : 'false'}">
+ <div class="today-copy">
+  <div class="eyebrow">${icon(e.completed ? 'check' : 'moon')} ${translate(e.completed ? 'Completed' : 'Today’s ritual')}</div>
+  <h2>${e.completed ? translate("A day to remember.") : begun ? translate("Pick up where you left off.") : translate("How was your day?")}</h2>
+  ${e.completed && (e.memory || e.grateful) ? `<p class="today-memory">${esc(e.memory || e.grateful)}</p>` : ''}
+  <div class="today-actions">${button((e.completed ? translate("Revisit today’s journal") : begun ? translate("Continue your ritual") : translate("Begin today’s ritual")) + icon('arrow'), 'begin', 'primary')}${!e.completed ? button(icon('feather') + translate("Just write"), 'quick-write', 'ghost') : ''}</div>
+ </div>
+ <div class="today-illumination" aria-hidden="true">${journalArt()}</div>
+ </section>
+ <div class="dashboard-grid"><section class="week-panel"><div class="section-title"><h2>${translate("This week")}</h2>${button(translate("Open journal") + " " + icon('arrow'), 'nav', 'ghost', 'data-route="archive"')}</div>${week(entry)}${observed.length ? '<div class="today-tags">' + observed.map(id => `<span class="tag">${esc(trackerName(trackers().find(t => t.id === id)) || id)} · ${esc(answerLabel(trackers().find(t => t.id === id), e.answers[id]))}</span>`).join('') + '</div>' : ''}</section><section class="recent-panel"><div class="section-title"><h2>${translate("Recent pages")}</h2></div>${recent.length ? entryList(recent) : `<div class="empty recent-empty">${icon('archive')}<p>${translate("No earlier entries yet.")}</p></div>`}</section></div>`;
+}

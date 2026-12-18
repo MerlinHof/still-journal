@@ -4,6 +4,8 @@
 
 Still is a private, local-first daily journal. An evening ritual to understand yourself, and a personal archive that grows with you. No streaks, rankings, or pressure to answer every question.
 
+> The screenshots below show the previous edition. Run the synthetic browser test with `--screenshots` to refresh them.
+
 ![Still's daily dashboard — a calm, natural interface](docs/screenshots/today.jpg)
 
 ## A little ritual, every day
@@ -136,7 +138,11 @@ The browser test uses a disposable database and synthetic account; it exercises 
 - `public/store.js`: browser cryptography, per-record encrypted IndexedDB vault, synchronization and conflict handling.
 - `public/trackers.js`: tracker defaults and date utilities.
 - `public/insights.js`: private, descriptive analytics and optional on-device model.
-- `public/app.js`: journaling UI and views.
+- `public/app.js` coordinates routes, edits, and account actions.
+- `public/home.js`, `public/check-in.js` and `public/reflection.js` render the main journal views. Shared controls and entry previews live in `public/components.js`.
+- `public/ritual.js` resolves conditional questions and restores saved positions.
+- `public/motion.js` handles transitions and respects reduced motion.
+- `public/carpet.js` and `public/carpet.css` render the year grids.
 - `public/styles.css`: shared theme and responsive layout.
 - `public/sw.js`: static offline application shell.
 - `test/test_server.py`, `test/browser_test.py`: API and browser tests.
@@ -174,3 +180,11 @@ notice patterns in your year. The visual system uses a shared rhythm, control
 height, and warm paper/ink palette. The logged-out screens and Today use original
 journal illustrations drawn in `public/journal-art.js`, not reused photography.
 The release keeps the existing account, encrypted database, and offline vault.
+
+### Twilight edition
+
+The cover draws a local SVG lake at dusk. The artwork lives in a separate,
+size-contained layer. Only the text and controls determine the height.
+Use the annual grids with the arrow keys and press Enter to open a date.
+Search includes private notes and translated answers. No vault migration
+or server configuration change is needed.
