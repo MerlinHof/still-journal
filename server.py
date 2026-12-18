@@ -1,5 +1,6 @@
 """Still's WSGI server. Journal contents are encrypted before they reach this process."""
 import base64
+import atexit
 import hashlib
 import hmac
 import json
@@ -11,15 +12,17 @@ import sqlite3
 import ssl
 from socketserver import ThreadingMixIn
 import time
+import threading
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from wsgiref.simple_server import make_server, WSGIServer, WSGIRequestHandler
 
 ROOT = Path(__file__).resolve().parent
-DATA = Path(os.environ.get("DATA_DIR", ROOT / "data"))
+DATA = (ROOT / os.environ.get("DATA_DIR", "data")).resolve()
 DATA.mkdir(parents=True, exist_ok=True, mode=0o700)
 DB = DATA / "still.sqlite"
+BACKUP_DIR = (ROOT / os.environ.get("STILL_BACKUP_DIR", str(DATA / "backups"))).resolve()
 PRODUCTION = os.environ.get("STILL_ENV") == "production"
 ORIGIN = os.environ.get("PUBLIC_ORIGIN")
 if PRODUCTION and (not ORIGIN or not ORIGIN.startswith("https://")):
@@ -31,6 +34,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 FILES = {"/": "index.html", **{"/" + name: name for name in [
     "index.html", "app.js", "store.js", "trackers.js", "insights.js", "styles.css",
+    "insight-charts.js", "insight-charts.css",
     "manifest.webmanifest", "sw.js", "icon.png", "icon-512.png", "cover.jpg"
 ]}}
 STATUS = {200:"OK",400:"Bad Request",401:"Unauthorized",403:"Forbidden",404:"Not Found",
@@ -42,6 +46,7 @@ def database():
     connection=sqlite3.connect(DB, timeout=15, isolation_level=None)
     connection.row_factory=sqlite3.Row
     connection.execute("PRAGMA foreign_keys=ON")
+    connection.execute("PRAGMA synchronous=FULL")
     try:
         yield connection
     finally:
@@ -53,6 +58,7 @@ with database() as db:
     CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, verifier TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS records(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL, revision INTEGER NOT NULL, envelope TEXT NOT NULL, PRIMARY KEY(user_id,id));
+    CREATE TABLE IF NOT EXISTS record_versions(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL, revision INTEGER NOT NULL, envelope TEXT NOT NULL, archived_at INTEGER NOT NULL, PRIMARY KEY(user_id,id,revision));
     CREATE TABLE IF NOT EXISTS attempts(key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);
     """)
 
@@ -226,6 +232,21 @@ def dispatch(env,start):
         if path=="/api/records/manifest" and method=="GET":
             rows=db.execute("SELECT id,revision FROM records WHERE user_id=?",(uid,)).fetchall()
             return response(start,200,[dict(r) for r in rows])
+        history=re.fullmatch(r"/api/records/([a-f0-9]{64})/versions(?:/([1-9][0-9]{0,15}))?",path)
+        if history and method=="GET":
+            rid,revision=history.groups()
+            if revision:
+                row=db.execute("SELECT id,revision,envelope FROM record_versions WHERE user_id=? AND id=? AND revision=?",(uid,rid,int(revision))).fetchone()
+                if not row:
+                    return json_error(start,404,"Version not found.")
+                return response(start,200,{"id":row["id"],"revision":row["revision"],"envelope":json.loads(row["envelope"])})
+            before=env.get("QUERY_STRING","")
+            boundary=re.fullmatch(r"before=([1-9][0-9]{0,15})",before)
+            if before and not boundary:
+                return json_error(start,400,"Invalid version cursor.")
+            rows=db.execute("SELECT revision,archived_at FROM record_versions WHERE user_id=? AND id=? AND revision<? ORDER BY revision DESC LIMIT 101",(uid,rid,int(boundary[1]) if boundary else 2**53)).fetchall()
+            return response(start,200,{"versions":[dict(row) for row in rows[:100]],
+              "nextBefore":rows[99]["revision"] if len(rows)>100 else None})
         if path.startswith("/api/records/") and method=="GET":
             rid=path.rsplit("/",1)[-1]
             if not re.fullmatch("[a-f0-9]{64}",rid):
@@ -251,6 +272,8 @@ def dispatch(env,start):
                 if rev!=revision:
                     db.execute("ROLLBACK")
                     return response(start,409,{"error":"This record changed on another device.","id":rid,"revision":rev,"envelope":json.loads(row["envelope"]) if row else None})
+                if row:
+                    db.execute("INSERT INTO record_versions VALUES(?,?,?,?,?)",(uid,rid,rev,row["envelope"],int(time.time())))
                 next_rev=rev+1
                 db.execute("INSERT INTO records VALUES(?,?,?,?) ON CONFLICT(user_id,id) DO UPDATE SET revision=excluded.revision,envelope=excluded.envelope",(uid,rid,next_rev,json.dumps(envelope,separators=(",",":"))))
                 db.execute("COMMIT")
@@ -274,11 +297,26 @@ class QuietHandler(WSGIRequestHandler):
         pass
 
 if __name__=="__main__":
-    port=int(os.environ.get("PORT","3000"))
+    port=int(os.environ.get("PORT",os.environ.get("SERVER_PORT","3000")))
     host=os.environ.get("HOST","127.0.0.1")
     cert,key=os.environ.get("TLS_CERT"),os.environ.get("TLS_KEY")
     if bool(cert)!=bool(key):
         raise RuntimeError("Set both TLS_CERT and TLS_KEY or neither.")
+    # The standalone launcher backs up independently of requests. A WSGI-managed
+    # installation can run maintenance.py backup from its own scheduler.
+    from maintenance import snapshot
+    if os.environ.get("STILL_BACKUPS","1")!="0":
+        # Fail before listening if persistence/backup is misconfigured.
+        snapshot(DB,BACKUP_DIR)
+        stop=threading.Event()
+        atexit.register(stop.set)
+        def backup_loop():
+            while not stop.wait(6*3600):
+                try:
+                    snapshot(DB,BACKUP_DIR)
+                except (OSError,sqlite3.Error,RuntimeError) as error:
+                    print("Still backup failed:",type(error).__name__,flush=True)
+        threading.Thread(target=backup_loop,daemon=True,name="still-backup").start()
     with make_server(host,port,application,server_class=ThreadedWSGIServer,handler_class=QuietHandler) as server:
         if cert:
             context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -287,3 +325,4 @@ if __name__=="__main__":
             server.socket=context.wrap_socket(server.socket,server_side=True)
         print(f"Still is listening on port {port}",flush=True)
         server.serve_forever()
+

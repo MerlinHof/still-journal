@@ -81,7 +81,7 @@ Set `DISABLE_REGISTRATION=1` after creating your accounts if you don't want more
 - Guided daily ritual with resume, skip, stage navigation, rotating reflection questions, writing focus mode, photos, short voice notes and intentions.
 - Annual 12×31 carpet plots, category filters, expanded plots, yearly comparisons and clickable individual days.
 - Searchable timeline, calendar, life chapters, future letters, trash/restore, on-this-day memories and monthly reflection history.
-- Local categorical distributions, mood associations, recurring words and optional on-device AI reflection (on supporting browsers only; never falls back to a remote service).
+- Local mood trails, recent writing activity, weekday rhythms, month comparisons, categorical distributions, mood associations, recurring words and optional on-device AI reflection (on supporting browsers only; never falls back to a remote service).
 - Light/dark/system appearance, responsive standalone PWA, optional recurring calendar reminder, JSON/Markdown/print exports and password-encrypted backup/restore.
 - Accounts, end-to-end encrypted synchronization, encrypted offline saving, explicit conflict resolution. Sync checks a lightweight opaque revision manifest and fetches only changed records; local cache writes encrypted per-record data.
 
@@ -98,13 +98,13 @@ The browser uses PBKDF2-HMAC-SHA-256 (600,000 iterations) with an email-specific
 
 The Python API only accepts opaque authenticated ciphertext envelopes, handles per-user authorization and versioned writes, and never decrypts entries. An administrator with the database, an authenticated session cookie or the server authentication proof alone does not have the journal encryption key. The server still sees account email, opaque IDs, record sizes, counts, versions and access timing.
 
-The unlocked tab stores its derived keys in sessionStorage to allow reloads. Offline data is encrypted in IndexedDB and can be reopened with the same email/password. Lock retains encrypted drafts; sign-out removes the local encrypted cache after pending sync completes. The service worker caches static assets only.
+The unlocked tab stores its derived keys in sessionStorage to allow reloads. Offline data is encrypted in IndexedDB and can be reopened with the same email/password. Lock and sign-out retain encrypted drafts; they clear the unlocked keys, not the encrypted cache. The service worker caches static assets only.
 
 **Trust and limitations:** a malicious or compromised server can serve altered frontend JavaScript to capture a password or key during unlock. Browser extensions, malware and someone with access to an unlocked device can also access decrypted data. A stolen database permits password-guessing attempts against the verifier, so use a strong unique password/passphrase. Protect hosting and source access, review updates, and use HTTPS. This implementation has not received an independent security audit.
 
 There is deliberately no password reset or recovery key yet. **If you forget your password, neither the server operator nor the developers can recover your entries.** Keep it in a trusted password manager and make periodic backups. Encrypted backups require the same email/password and restore only missing records. JSON, Markdown and printed exports are plaintext and should be kept securely. Future letters use a UI date seal, not a cryptographic time lock.
 
-Back up the entire persistent data directory with an SQLite-consistent backup: stop the service or use SQLite's backup functionality rather than copying the main file during active WAL writes. Cloud backups contain encrypted journals. Registration is open unless disabled; for a public service, add verified email, abuse monitoring, user data deletion and security review first. No analytics or third-party tracking scripts.
+The standalone server creates verified SQLite snapshots at startup and every six hours, retaining the latest 28. Synced changes retain the previous encrypted revision; open a journal page and select **Versions** to preview or restore one. Keep an encrypted backup away from this server too. See the [recovery runbook](docs/RECOVERY.md) for deployment settings and a restore drill. Cloud backups contain encrypted journals. Registration is open unless disabled; for a public service, add verified email, abuse monitoring, user data deletion and security review first. No analytics or third-party tracking scripts.
 
 Attachments are capped at five per day and 700 KB each; larger photos are resized where supported; voice notes limited to 20 seconds. Sync uses one encrypted record per journal day/settings/chapter/letter/monthly reflection. Same-day simultaneous edits may require manual conflict resolution. Offline device storage is subject to browser quotas and eviction. Calendar reminders are imported into the user's calendar rather than delivered by a server. Optional local AI uses the browser's built-in model if available; compatible hardware and a model download may be required. On other browsers, descriptive insights still work. See the [Chrome Prompt API documentation](https://developer.chrome.com/docs/ai/prompt-api) for availability.
 
@@ -124,6 +124,7 @@ python -m pip install playwright
 python -m playwright install chromium
 python test/browser_test.py
 python test/browser_test.py --screenshots
+python test/browser_storage.py
 ```
 
 The browser test uses a disposable database and synthetic account; it exercises login, conditional questions, writing, annual plots, monthly reflection, customization, backups, theme switching and offline edits synced to a second browser context. Pass `CHROMIUM_EXECUTABLE` to use an existing compatible Chromium binary.

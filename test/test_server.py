@@ -19,6 +19,7 @@ TEMP=tempfile.TemporaryDirectory()
 os.environ["DATA_DIR"]=TEMP.name
 os.environ["PUBLIC_ORIGIN"]="http://localhost:3000"
 import server
+import maintenance
 
 def client_keys(email,password):
     master=hashlib.pbkdf2_hmac("sha256",password.encode(),("still-e2ee-v1:"+email).encode(),600000,32)
@@ -93,8 +94,43 @@ class StillTest(unittest.TestCase):
         updated=seal(email,keys,"entry:2026-12-18",{"text":"new"},1)
         self.assertEqual(request("records","PUT",updated,first["cookie"],"https://evil.example")["status"],403)
         self.assertEqual(request("records","PUT",updated,second_device["cookie"])["data"]["revision"],2)
+        base="records/"+encrypted["id"]+"/versions"
+        history=request(base,"GET",cookie=first["cookie"])["data"]
+        self.assertEqual([x["revision"] for x in history["versions"]],[1])
+        self.assertIsNone(history["nextBefore"])
+        self.assertEqual(request(base+"/1","GET",cookie=other["cookie"])["status"],404)
+        self.assertEqual(request(base,"GET",cookie=other["cookie"])["data"]["versions"],[])
+        self.assertEqual(unseal(email,keys,request(base+"/1","GET",cookie=first["cookie"])["data"])["data"],raw)
         self.assertEqual(request("logout","POST",{},first["cookie"])["status"],200)
         self.assertEqual(request("records","GET",cookie=first["cookie"])["status"],401)
 
+    def test_backup_copies_committed_wal_and_never_overwrites_restore(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder=Path(work)
+            auth="12"*32
+            account=request("register","POST",{"email":"restore@example.test","auth":auth})
+            self.assertEqual(account["status"],200)
+            enc={"id":"13"*32,"revision":0,"envelope":{"iv":base64.b64encode(b"1"*12).decode(),"cipher":base64.b64encode(b"1"*16).decode()}}
+            with sqlite3.connect(server.DB) as held:
+                held.execute("BEGIN")
+                held.execute("SELECT id FROM users").fetchall()
+                self.assertEqual(request("records","PUT",enc,account["cookie"])["status"],200)
+                backup=maintenance.snapshot(server.DB,folder/"backups")
+                restored=folder/"still.sqlite"
+                counts=maintenance.copy_database(backup,restored,restore=True)
+            self.assertEqual(maintenance.verify(restored),counts)
+            with sqlite3.connect(restored) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM sessions").fetchone()[0],0)
+                self.assertEqual(db.execute("SELECT revision FROM records WHERE id=?",(enc["id"],)).fetchone()[0],1)
+            with self.assertRaises(FileExistsError):
+                maintenance.copy_database(backup,restored,restore=True)
+            corrupt=folder/"bad.sqlite"
+            corrupt.write_bytes(b"not sqlite")
+            failed=folder/"failed.sqlite"
+            with self.assertRaises(sqlite3.DatabaseError):
+                maintenance.copy_database(corrupt,failed)
+            self.assertFalse(failed.exists())
+
 if __name__=="__main__":
     unittest.main()
+

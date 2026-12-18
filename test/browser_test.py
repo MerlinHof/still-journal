@@ -112,7 +112,7 @@ def run(screenshots):
                 page.wait_for_timeout(1200)
                 page.locator("#theme").select_option("dark");page.get_by_role("button",name="Today",exact=True).click();shot("dark")
                 page.locator(".topline [data-action=sync]").click();page.wait_for_timeout(1000)
-                page.reload();page.get_by_role("heading",name="Today",exact=True).wait_for()
+                page.reload();page.get_by_role("heading",name="Hello, Alex.",exact=True).wait_for()
                 # Offline edits, then another browser context reads decrypted synced data.
                 context.set_offline(True)
                 page.get_by_role("button",name="Revisit today’s journal").click();page.get_by_role("button",name="Edit this day").click()
@@ -122,8 +122,8 @@ def run(screenshots):
                 mobile=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,color_scheme="light",locale="en-US")
                 mp=mobile.new_page();mp.on("pageerror",lambda e:errors.append(str(e)));mp.goto(BASE);mp.locator("#email").fill(EMAIL);mp.locator("#password").fill(PASSWORD)
                 mp.get_by_role("button",name="Sign in",exact=True).click()
-                mp.get_by_role("heading",name="Today",exact=True).wait_for(timeout=60000)
-                mp.get_by_text("Wonderful",exact=True).wait_for(timeout=10000)
+                mp.get_by_role("heading",name="Hello, Alex.",exact=True).wait_for(timeout=60000)
+                mp.get_by_text("Mood · Wonderful",exact=True).wait_for(timeout=10000)
                 mp.get_by_role("button",name="Settings",exact=True).click();mp.locator("#theme").select_option("light")
                 mp.get_by_role("button",name="Today",exact=True).click()
                 if screenshots:
