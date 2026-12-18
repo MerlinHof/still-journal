@@ -8,11 +8,13 @@ import os
 import re
 import secrets
 import sqlite3
+import ssl
+from socketserver import ThreadingMixIn
 import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
-from wsgiref.simple_server import make_server
+from wsgiref.simple_server import make_server, WSGIServer, WSGIRequestHandler
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DATA_DIR", ROOT / "data"))
@@ -28,7 +30,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; "
        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 FILES = {"/": "index.html", **{"/" + name: name for name in [
-    "index.html", "app.js", "store.js", "trackers.js", "styles.css",
+    "index.html", "app.js", "store.js", "trackers.js", "insights.js", "styles.css",
     "manifest.webmanifest", "sw.js", "icon.png", "icon-512.png", "cover.jpg"
 ]}}
 STATUS = {200:"OK",400:"Bad Request",401:"Unauthorized",403:"Forbidden",404:"Not Found",
@@ -176,7 +178,7 @@ def dispatch(env,start):
         return [content] if method=="GET" else [b""]
     if method not in ("GET","POST","PUT","DELETE"):
         return json_error(start,405,"Method not allowed.")
-    expected=ORIGIN or "http://"+env.get("HTTP_HOST","")
+    expected=ORIGIN or env.get("wsgi.url_scheme","http")+"://"+env.get("HTTP_HOST","")
     if method!="GET" and env.get("HTTP_ORIGIN")!=expected:
         return json_error(start,403,"Invalid origin.")
     with database() as db:
@@ -218,6 +220,17 @@ def dispatch(env,start):
         if path=="/api/logout" and method=="POST":
             db.execute("DELETE FROM sessions WHERE token=?",(sha(cookie_token(env)),))
             return response(start,200,{"ok":True},[("Set-Cookie",cookie("",0))])
+        if path=="/api/records/manifest" and method=="GET":
+            rows=db.execute("SELECT id,revision FROM records WHERE user_id=?",(uid,)).fetchall()
+            return response(start,200,[dict(r) for r in rows])
+        if path.startswith("/api/records/") and method=="GET":
+            rid=path.rsplit("/",1)[-1]
+            if not re.fullmatch("[a-f0-9]{64}",rid):
+                return json_error(start,404,"Not found.")
+            row=db.execute("SELECT id,revision,envelope FROM records WHERE user_id=? AND id=?",(uid,rid)).fetchone()
+            if not row:
+                return json_error(start,404,"Not found.")
+            return response(start,200,{"id":row["id"],"revision":row["revision"],"envelope":json.loads(row["envelope"])})
         if path=="/api/records" and method=="GET":
             rows=db.execute("SELECT id,revision,envelope FROM records WHERE user_id=?",(uid,)).fetchall()
             return response(start,200,[{"id":r["id"],"revision":r["revision"],"envelope":json.loads(r["envelope"])} for r in rows])
@@ -244,8 +257,30 @@ def dispatch(env,start):
             return response(start,200,{"revision":next_rev})
         return json_error(start,404,"Not found.")
 
+class ThreadedWSGIServer(ThreadingMixIn, WSGIServer):
+    daemon_threads=True
+
+class QuietHandler(WSGIRequestHandler):
+    def get_environ(self):
+        env=super().get_environ()
+        if isinstance(self.connection,ssl.SSLSocket):env["HTTPS"]="on"
+        return env
+
+    def log_message(self, format, *args):
+        # Opaque record IDs and authentication events need not be logged.
+        pass
+
 if __name__=="__main__":
     port=int(os.environ.get("PORT","3000"))
-    with make_server(os.environ.get("HOST","127.0.0.1"),port,application) as server:
+    host=os.environ.get("HOST","127.0.0.1")
+    cert,key=os.environ.get("TLS_CERT"),os.environ.get("TLS_KEY")
+    if bool(cert)!=bool(key):
+        raise RuntimeError("Set both TLS_CERT and TLS_KEY or neither.")
+    with make_server(host,port,application,server_class=ThreadedWSGIServer,handler_class=QuietHandler) as server:
+        if cert:
+            context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.minimum_version=ssl.TLSVersion.TLSv1_2
+            context.load_cert_chain(cert,key)
+            server.socket=context.wrap_socket(server.socket,server_side=True)
         print(f"Still is listening on port {port}",flush=True)
         server.serve_forever()

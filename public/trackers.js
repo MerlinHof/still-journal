@@ -39,12 +39,21 @@ t('new','Life','New experiences','Did you experience something new?','No|Yes',ye
 t('spend','Life','Spending','Did you spend money today?','None|A little|A lot',cool,false),
 t('meaning','Life','Meaning','Did today feel meaningful?','Empty|Ordinary|Meaningful',palette),
 t('memory','Life','Memorability','How memorable was today?','Forgettable|Ordinary|Special|Unforgettable'),
-t('relive','Life','Relive the day','Would you like to relive today?','No|Maybe|Absolutely',palette,false)
+t('relive','Life','Relive the day','Would you like to relive today?','No|Maybe|Absolutely',palette,false),
+t('outside','Everyday','Fresh air','Did you spend any time outdoors?','No|A few minutes|A while|Most of the day',palette,false),
+t('work','Life','Work & study','How did work or study feel today?','Not applicable|Draining|Ordinary|Fulfiling',cool,false),
+t('rest','Life','Rest','Did you have time to truly rest?','No|A little|Plenty',yes,false),
+t('gratitude','Life','Gratitude','Did you notice something you were grateful for?','No|Yes',yes,false),
+t('screenfree','Everyday','Screen-free time','Did you spend intentional time away from screens?','No|A little|A lot',cool,false),
+{id:'nature-minutes',group:'Everyday',name:'Minutes in nature',question:'How many minutes did you spend in nature?',type:'duration',options:[],active:false},
+{id:'sleep-hours',group:'Body & intimacy',name:'Sleep duration',question:'How many hours did you sleep?',type:'number',options:[],active:false},
+{id:'cry-reason',group:'Emotions',name:'Reason for crying',question:'What was behind the tears?',type:'choice',options:['Sadness','Overwhelm','Happiness','Relief','Other'].map((label,i)=>({label,color:['#a4b5c6','#b6a1c8','#a8baa1','#d8cba2','#b1b1aa'][i]})),active:true,condition:{tracker:'cry',values:['A little','A lot']}}
+
 ];
 export const prompts=[
 'What emotion stayed with you the longest today?','What beautiful thing did you notice?','When did you feel most like yourself?','What felt particularly heavy today?','When did you feel most connected to someone?','What did you need but not receive?','How much of today actually belonged to you?','What little moment would you like to experience again?','Did you live in accordance with your values today?','What would otherwise be forgotten about today?','What gave you peace today?','Is there something you wish you had said?','What are you grateful for, without forcing an answer?','What surprised you today?','What would you tell your earlier self about today?'];
 export const dateKey=(date=new Date())=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
 export const dateObj=s=>new Date(s+'T12:00:00');
 export const dateLabel=s=>dateObj(s).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
-export const promptFor=s=>prompts[Math.floor(dateObj(s).getTime()/86400000)%prompts.length];
-export const emptyEntry=()=>({answers:{},notes:{},reflection:'',text:'',memory:'',intention:'',attachments:[],completed:false,updatedAt:Date.now()});
+export const promptFor=(s,offset=0)=>prompts[((Math.floor(dateObj(s).getTime()/86400000)+offset)%prompts.length+prompts.length)%prompts.length];
+export const emptyEntry=()=>({answers:{},notes:{},cursor:0,promptIndex:0,reflection:'',text:'',memory:'',intention:'',attachments:[],completed:false,updatedAt:Date.now()});

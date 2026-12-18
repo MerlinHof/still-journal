@@ -2,55 +2,97 @@
 
 *A quiet place for your life.*
 
-Still is a private, local-first daily journal. No streaks, rankings, or pressure to answer every question.
+Still is a private, local-first daily journal. An evening ritual to understand yourself, and a personal archive that grows with you. No streaks, rankings, or pressure to answer every question.
 
-## Run locally
+![Still's daily dashboard — a calm, natural interface](docs/screenshots/today.jpg)
 
-Requires **Python 3.12+**. The local server uses only the Python standard library. The frontend is native browser HTML, CSS and JavaScript; **no Node.js or npm are required**.
+## A little ritual, every day
+
+Start by answering a few questions about how your day felt, whether you went out, cried, showered, ate well, spent time with people you love and much more. Skip any question. Reflect, write freely, preserve one memory, and close the day with an optional intention. Every answer becomes part of a visual record of your life.
+
+| Guided check-in | Free writing |
+| --- | --- |
+| ![Daily mood question](docs/screenshots/ritual.jpg) | ![Distraction-free journal writing](docs/screenshots/writing.jpg) |
+
+## A year in tiny squares
+
+Each tracker has a 12-month × 31-day carpet plot. Open individual days, expand a plot, compare years, or create a tracker that reflects your own life. Blank squares mean no answer, not failure.
+
+![Yearly carpet plots](docs/screenshots/year.jpg)
+
+## The archive
+
+Search the timeline, revisit a day, explore the calendar, create life chapters, or write a letter to your future self. Monthly reflections and descriptive charts provide perspective, without pretending that correlations demonstrate causes.
+
+| Journal timeline | Monthly insights |
+| --- | --- |
+| ![Journal timeline](docs/screenshots/journal.jpg) | ![Monthly insights](docs/screenshots/insights.jpg) |
+
+## Made for quiet evenings
+
+| Dark appearance | Mobile |
+| --- | --- |
+| ![Dark appearance](docs/screenshots/dark.jpg) | <img src="docs/screenshots/mobile.jpg" alt="Mobile journal dashboard" width="270"> |
+
+<details>
+<summary>Sign-in and account creation</summary>
+
+![Still's login screen](docs/screenshots/login.jpg)
+
+</details>
+
+All screenshots are real captures of the running application with **synthetic demonstration data**. Still never inserts fake journal entries into a real account.
+
+## Run locally — just Python
+
+Requires **Python 3.12+**. The server and application need **no runtime packages, Node.js, npm, containers, or build step**.
 
 ```sh
 python server.py
 ```
 
-Open http://localhost:3000 and create an account. Use a strong password of at least 12 characters. For local testing, use localhost because Web Crypto and the offline PWA require a secure context.
+Open [http://localhost:3000](http://localhost:3000), create an account, and use a strong password of at least 12 characters. On iPhone, once you host Still at a trusted HTTPS address, use Safari's Share → Add to Home Screen to install it as a PWA. Browser/Apple Passwords can save and autofill the native username and password fields.
 
-Tests:
+### Your own cloud server
+
+GitHub contains source code only. To sync between devices, run the same Python server on a computer that stays online. Use a persistent data folder and a trusted TLS certificate/domain. **HTTPS is required on non-localhost devices** for browser encryption and offline functionality.
+
+For direct HTTPS using the built-in Python server, supply a valid certificate and key. For example, on Linux or macOS:
 
 ```sh
-python -m pip install -r requirements-dev.txt
-python -m unittest discover -s test -v
+export HOST=0.0.0.0
+export PORT=8443
+export STILL_ENV=production
+export PUBLIC_ORIGIN=https://journal.example.com:8443
+export TLS_CERT=/path/to/fullchain.pem
+export TLS_KEY=/path/to/privkey.pem
+export DATA_DIR=/path/to/private/still-data
+python server.py
 ```
 
-## Deploy your own private cloud
+On Windows, set the same environment variables in PowerShell using `$env:NAME = "value"`, then run `python server.py`. Do not expose a plain HTTP instance to the internet. The built-in threaded standard-library server is appropriate for local use and private testing; for a publicly exposed service, use a hardened TLS reverse proxy, a production Python WSGI server (the WSGI callable is `server:application`), rate limits, and security monitoring. No containers are necessary.
 
-GitHub stores source code only; it is not the journal server. To use it across iPhone, Mac and other computers, deploy one instance on a server with persistent storage and a domain pointing to it.
-
-1. Clone this private repository onto the server.
-2. Install Docker with Compose. Copy `.env.example` to `.env` and set `STILL_DOMAIN` to your real domain.
-3. Allow inbound ports 80 and 443; keep application port 3000 private.
-4. Run `docker compose up -d --build`. Caddy obtains and renews HTTPS certificates; Gunicorn runs the Python WSGI backend.
-5. Open your HTTPS URL, create an account, and sign in with the same account on your other devices. On iPhone, use Safari's Share → Add to Home Screen for the standalone PWA.
-
-Browser and Apple password managers can save and autofill the native username/password fields, and session cookies last up to 30 days. Password-manager prompts depend on browser settings. Still separately unlocks the client-side journal keys with your password when opening a fresh tab, including for offline use.
-
-For manual deployment, install the production dependency with `python -m pip install -r requirements.txt`, then run Gunicorn behind an HTTPS reverse proxy with `STILL_ENV=production`, `PUBLIC_ORIGIN=https://your-domain`, and `DATA_DIR=/persistent/private/path`. Set `DISABLE_REGISTRATION=1` after creating your accounts if you don't want more registrations. The built-in wsgiref server is for local development only.
+Set `DISABLE_REGISTRATION=1` after creating your accounts if you don't want more registrations.
 
 ## Features
-- Guided daily ritual: 36 built-in observations across emotional well-being, everyday life, intimacy, connection and meaning; 24 enabled by default.
-- Custom trackers with choice, numerical or duration answers, colours, private notes, enable/disable, plot visibility and archiving; existing recorded labels are preserved.
-- Annual 12×31 carpet plots, previous-year comparisons and individual day navigation. No fabricated observations.
-- Rotating reflection prompt, free writing, focus mode, photos, short voice notes and intentions.
-- Calendar, searchable timeline, life chapters, future letters, monthly distributions, home/mood association and on-this-day memories.
-- Light/dark/system appearance, responsive standalone PWA, JSON and Markdown export, printable journal.
-- Accounts, end-to-end encrypted synchronization, encrypted offline saving, explicit conflict resolution.
+
+- More than 40 built-in observations across emotional well-being, everyday life, intimacy, connection and meaning. Enable only the ones personally useful to you.
+- Custom choice, numerical and duration trackers with individual colors, conditional follow-up questions, notes, enable/disable, plot visibility and archiving; existing recorded labels are preserved.
+- Guided daily ritual with resume, skip, stage navigation, rotating reflection questions, writing focus mode, photos, short voice notes and intentions.
+- Annual 12×31 carpet plots, category filters, expanded plots, yearly comparisons and clickable individual days.
+- Searchable timeline, calendar, life chapters, future letters, trash/restore, on-this-day memories and monthly reflection history.
+- Local categorical distributions, mood associations, recurring words and optional on-device AI reflection (on supporting browsers only; never falls back to a remote service).
+- Light/dark/system appearance, responsive standalone PWA, optional recurring calendar reminder, JSON/Markdown/print exports and password-encrypted backup/restore.
+- Accounts, end-to-end encrypted synchronization, encrypted offline saving, explicit conflict resolution. Sync checks a lightweight opaque revision manifest and fetches only changed records; local cache writes encrypted per-record data.
 
 ## End-to-end encryption
 
 **The raw password, journal encryption key, tracker answers and journal text never leave an unlocked browser in plaintext.** No server-side journal decryption key exists.
 
 The browser uses PBKDF2-HMAC-SHA-256 (600,000 iterations) with an email-specific domain salt to derive a 256-bit master key. HKDF-SHA-256 generates four independent, domain-separated subkeys:
+
 - A server authentication proof (only this proof is sent at login; the server stores a separately salted scrypt verifier).
-- AES-256-GCM key for local IndexedDB snapshots.
+- AES-256-GCM key for local IndexedDB snapshots and per-record cache.
 - AES-256-GCM key for server-bound journal records, with a new random 96-bit nonce for each encryption and authenticated account, record ID and revision.
 - HMAC-SHA-256 key for opaque server record identifiers. Even journal dates and record categories are inside the encrypted records, not server record keys.
 
@@ -60,21 +102,43 @@ The unlocked tab stores its derived keys in sessionStorage to allow reloads. Off
 
 **Trust and limitations:** a malicious or compromised server can serve altered frontend JavaScript to capture a password or key during unlock. Browser extensions, malware and someone with access to an unlocked device can also access decrypted data. A stolen database permits password-guessing attempts against the verifier, so use a strong unique password/passphrase. Protect hosting and source access, review updates, and use HTTPS. This implementation has not received an independent security audit.
 
-There is deliberately no password reset or recovery key yet. **If you forget your password, neither the server operator nor the developers can recover your entries.** Keep it in a trusted password manager and make periodic exports. Exports are plaintext and should be kept securely. Future letters use a UI date seal, not a cryptographic time lock.
+There is deliberately no password reset or recovery key yet. **If you forget your password, neither the server operator nor the developers can recover your entries.** Keep it in a trusted password manager and make periodic backups. Encrypted backups require the same email/password and restore only missing records. JSON, Markdown and printed exports are plaintext and should be kept securely. Future letters use a UI date seal, not a cryptographic time lock.
 
 Back up the entire persistent data directory with an SQLite-consistent backup: stop the service or use SQLite's backup functionality rather than copying the main file during active WAL writes. Cloud backups contain encrypted journals. Registration is open unless disabled; for a public service, add verified email, abuse monitoring, user data deletion and security review first. No analytics or third-party tracking scripts.
 
-Attachments are capped at five per day and 700 KB each; larger photos are resized where supported; voice notes limited to 20 seconds. Sync uses one encrypted record per journal day/settings/chapter/letter. Same-day simultaneous edits may require manual conflict resolution. Offline device storage is subject to browser quotas and eviction. Local AI and push reminders are not included.
+Attachments are capped at five per day and 700 KB each; larger photos are resized where supported; voice notes limited to 20 seconds. Sync uses one encrypted record per journal day/settings/chapter/letter/monthly reflection. Same-day simultaneous edits may require manual conflict resolution. Offline device storage is subject to browser quotas and eviction. Calendar reminders are imported into the user's calendar rather than delivered by a server. Optional local AI uses the browser's built-in model if available; compatible hardware and a model download may be required. On other browsers, descriptive insights still work. See the [Chrome Prompt API documentation](https://developer.chrome.com/docs/ai/prompt-api) for availability.
+
+## Tests
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m unittest discover -s test -v
+```
+
+The Python integration test independently implements the encryption protocol to verify authentication, user isolation, encrypted persistence, revision manifests, conflict handling and logout.
+
+For a real browser flow (test-only dependencies):
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python test/browser_test.py
+python test/browser_test.py --screenshots
+```
+
+The browser test uses a disposable database and synthetic account; it exercises login, conditional questions, writing, annual plots, monthly reflection, customization, backups, theme switching and offline edits synced to a second browser context. Pass `CHROMIUM_EXECUTABLE` to use an existing compatible Chromium binary.
 
 ## Project structure
 
-- `server.py`: Python WSGI API, SQLite, authentication, opaque encrypted record storage
-- `public/store.js`: browser cryptography, encrypted IndexedDB vault, synchronization and conflict handling
-- `public/trackers.js`: tracker defaults and date utilities
-- `public/app.js`: journaling UI and views
-- `public/styles.css`: shared theme and responsive layout
-- `public/sw.js`: static offline application shell
-- `test/test_server.py`: API and independent encryption protocol integration test
-- `Dockerfile`, `compose.yaml`, `Caddyfile`: HTTPS deployment
+- `AGENTS.md`: vision, design language, privacy architecture and rules for future development.
+- `server.py`: Python WSGI API, SQLite, authentication, opaque encrypted record storage.
+- `public/store.js`: browser cryptography, per-record encrypted IndexedDB vault, synchronization and conflict handling.
+- `public/trackers.js`: tracker defaults and date utilities.
+- `public/insights.js`: private, descriptive analytics and optional on-device model.
+- `public/app.js`: journaling UI and views.
+- `public/styles.css`: shared theme and responsive layout.
+- `public/sw.js`: static offline application shell.
+- `test/test_server.py`, `test/browser_test.py`: API and browser tests.
+- `docs/screenshots/`: real screenshots of the application.
 
 The generated woodland cover is an original illustration for Still.

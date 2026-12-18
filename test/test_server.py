@@ -71,6 +71,10 @@ class StillTest(unittest.TestCase):
         first_write=request("records","PUT",encrypted,first["cookie"])
         self.assertEqual(first_write["data"]["revision"],1)
         self.assertEqual(request("records","GET",cookie=other["cookie"])["data"],[])
+        manifest=request("records/manifest","GET",cookie=first["cookie"])["data"]
+        self.assertEqual(manifest,[{"id":encrypted["id"],"revision":1}])
+        self.assertEqual(request("records/"+encrypted["id"],"GET",cookie=other["cookie"])["status"],404)
+        self.assertEqual(request("records/"+encrypted["id"],"GET",cookie=first["cookie"])["data"]["envelope"],encrypted["envelope"])
         second_device=request("login","POST",{"email":email,"auth":auth})
         rows=request("records","GET",cookie=second_device["cookie"])["data"]
         self.assertEqual(unseal(email,keys,rows[0])["data"],raw)
