@@ -297,3 +297,64 @@ input:focus,select:focus,textarea:focus{background-color:var(--paper)}
  .auth-cover-copy>svg{width:21px;margin-bottom:8px}
  .auth-content{padding-top:25px}
 }
+
+/* Floating navigation and an unboxed writing surface. */
+:root{--ritual-rule:38px;--nav-inset:clamp(12px,1.8vw,25px)}
+body{background:radial-gradient(ellipse at 92% 0%,var(--scene),transparent 580px),linear-gradient(155deg,var(--bg) 42%,color-mix(in srgb,var(--bg) 93%,var(--soft)))}
+.sidebar{border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:26px;box-shadow:0 12px 34px #273c2011}
+.nav button{min-width:0;line-height:1.35}
+.nav .symbol{display:grid;place-items:center;flex:none;line-height:1}
+.nav .symbol svg{display:block;width:100%;height:100%}
+.hero-actions{align-items:center}
+.hero-actions .button{flex:none;min-height:43px;line-height:1.35;white-space:nowrap;transition-property:background,color,border-color,box-shadow}
+.hero-actions .button:active{transform:none}
+.ritual{max-width:680px;padding-inline:clamp(0px,2vw,18px)}
+.ritual .panel{border:0;border-radius:0;background:none;box-shadow:none;padding:clamp(17px,3vw,30px) 0}
+[data-theme=dark] .ritual .panel{box-shadow:none}
+.ritual-stages{background:color-mix(in srgb,var(--soft) 43%,transparent);border:0}
+.ritual .option{min-height:52px;background:linear-gradient(140deg,var(--paper),var(--shelf))}
+.ritual .option:hover,.ritual .option.selected{background:var(--soft);transform:none}
+.ritual .question{margin-block:24px 23px}
+.ritual .writing,.ritual .writing:focus,.ritual .writing:focus-visible{
+  display:block;border:0;border-radius:0;outline:none;box-shadow:none;background-color:transparent;
+  background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--ritual-rule) - 5px),color-mix(in srgb,var(--line) 78%,transparent) calc(var(--ritual-rule) - 5px) calc(var(--ritual-rule) - 4px),transparent calc(var(--ritual-rule) - 4px) var(--ritual-rule));
+  background-origin:content-box;background-clip:content-box;background-attachment:local;
+  line-height:var(--ritual-rule);padding:0 2px;caret-color:var(--accent);
+}
+.ritual .writing:focus-visible{background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--ritual-rule) - 5px),color-mix(in srgb,var(--line) 82%,var(--accent)) calc(var(--ritual-rule) - 5px) calc(var(--ritual-rule) - 4px),transparent calc(var(--ritual-rule) - 4px) var(--ritual-rule))}
+@media(min-width:681px){
+  .sidebar{top:var(--nav-inset);margin:var(--nav-inset) 0 var(--nav-inset) var(--nav-inset);height:calc(100dvh - 2 * var(--nav-inset));padding-inline:clamp(10px,1.35vw,19px);overflow:auto;scrollbar-width:thin}
+  .brand-block{padding:10px 12px clamp(23px,3.8vh,38px)}
+  .layout{grid-template-columns:clamp(182px,18vw,235px) minmax(0,1fr)}
+}
+@media(max-width:680px){
+  :root{--ritual-rule:34px}
+  .sidebar{inset:auto max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));width:auto;padding:5px;border-radius:20px;box-shadow:0 6px 23px #182b1e20}
+  .nav button{line-height:1.2}
+  .ritual .question{margin-block:18px}
+  .hero-actions .button{min-height:38px}
+}
+.ritual-body{padding-block:clamp(17px,3vw,30px);animation:quiet-arrival .24s var(--ease-quiet) both}
+@keyframes quiet-arrival{from{opacity:.6;translate:0 3px}to{opacity:1;translate:0 0}}
+.option-mark{display:grid;place-items:center;margin-inline-start:auto;width:20px;height:20px;flex:none;color:var(--accent);font-size:12px;line-height:1}
+.multi-options .option-mark{border:1px solid var(--line);border-radius:6px}
+.multi-options .option.selected .option-mark{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.about-still{display:grid;justify-items:start;gap:8px;isolation:isolate;position:relative;overflow:hidden}
+.about-mark{color:var(--accent);font-family:var(--serif);font-size:clamp(38px,6vw,72px);line-height:1;letter-spacing:-.08em}
+.about-still .vignette{position:absolute;inset:auto 0 0 auto;z-index:-1;width:clamp(90px,30%,190px);opacity:.55}
+/* Pair the emotion choices to keep Continue within easy reach. */
+.ritual .multi-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ritual .multi-options .option{padding:10px 11px;gap:7px;min-height:44px;font-size:13px;overflow-wrap:anywhere;border-radius:13px}
+.ritual .multi-options .dot{width:9px;height:9px}
+.ritual .multi-options .option-mark{width:15px;height:15px;border-radius:5px;font-size:10px}
+.about-still{display:flex;align-items:center;gap:18px}
+.about-still h2{margin-bottom:5px}
+.about-mark{width:62px;height:62px;flex:none;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,var(--soft),var(--paper));border:1px solid var(--line)}
+.about-mark svg{width:31px;height:31px}
+.hero-actions .button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+@media(max-width:570px){
+  .ritual .multi-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ritual .multi-options .option{min-height:44px}
+  .nav button{font-size:clamp(9px,2.7vw,11px);text-align:center;overflow-wrap:normal}
+  .about-mark{width:47px;height:47px;border-radius:15px}
+}

@@ -143,3 +143,17 @@ The browser test uses a disposable database and synthetic account; it exercises 
 - `docs/screenshots/`: real screenshots of the application.
 
 The generated woodland cover is an original illustration for Still.
+
+### Still 2.0 · December 2026
+
+A fresh release with an open, quieter daily ritual, optional trackers, multiple
+emotion selections, a closing gratitude prompt, and sortable annual plots.
+Writing plots show that something was recorded, not the private text. English,
+German and French follow browser preference unless overridden in Settings.
+The server deployment uses a new data directory; it does not migrate old
+accounts, entries, or browser caches. Old encrypted server data is left untouched.
+
+To add a language, extend `public/i18n.js` for interface text and
+`public/tracker-language.js` for the default tracker catalog and reflection
+prompts. Keep tracker IDs and canonical option values stable; translate only
+at the point of display.

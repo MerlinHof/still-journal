@@ -1,0 +1,10 @@
+.carpet-filter{display:grid;align-content:center;gap:4px;min-width:0;color:var(--muted);font-size:.77rem}
+.carpet-filter>select{width:100%;min-height:42px}
+.carpet-filter+button{align-self:end}
+.carpet-key-ramp{display:inline-flex;align-items:center;gap:5px}
+.carpet-ramp{display:block;width:40px;height:7px;border-radius:20px;background:linear-gradient(90deg,#d6dfcd,#b2c7af,#96b195,#6f947b,#456a57)}
+.plot .legend>span{display:inline-flex;align-items:center;gap:4px}
+.plot .legend .swatch{flex:none;margin-right:0}
+.plot-scroll [data-carpet-grid] .cell:focus-visible{z-index:2;opacity:1}
+@media(min-width:1051px){.carpet-filter{min-width:150px;max-width:225px}}
+@media(max-width:680px){.carpet-filter{min-width:calc((100% - 10px)/2);flex:1}.carpet-filter>select{font-size:16px}}

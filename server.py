@@ -19,6 +19,7 @@ from pathlib import Path
 from wsgiref.simple_server import make_server, WSGIServer, WSGIRequestHandler
 
 ROOT = Path(__file__).resolve().parent
+PUBLIC = (ROOT / os.environ.get("STILL_PUBLIC_DIR", "public")).resolve()
 DATA = (ROOT / os.environ.get("DATA_DIR", "data")).resolve()
 DATA.mkdir(parents=True, exist_ok=True, mode=0o700)
 DB = DATA / "still.sqlite"
@@ -28,13 +29,13 @@ ORIGIN = os.environ.get("PUBLIC_ORIGIN")
 if PRODUCTION and (not ORIGIN or not ORIGIN.startswith("https://")):
     raise RuntimeError("Production requires an HTTPS PUBLIC_ORIGIN")
 MAX_BODY = 9 * 1024 * 1024
-COOKIE = "still_session"
+COOKIE = "still_session_v2"
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; "
        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 FILES = {"/": "index.html", **{"/" + name: name for name in [
     "index.html", "app.js", "store.js", "trackers.js", "insights.js", "styles.css",
-    "insight-charts.js", "insight-charts.css",
+    "insight-charts.js", "insight-charts.css", "carpet.js", "carpet.css", "i18n.js", "tracker-language.js",
     "manifest.webmanifest", "sw.js", "icon.png", "icon-512.png", "cover.jpg"
 ]}}
 STATUS = {200:"OK",400:"Bad Request",401:"Unauthorized",403:"Forbidden",404:"Not Found",
@@ -69,7 +70,7 @@ def verifier(secret, salt):
     return hashlib.scrypt(secret.encode(), salt=bytes.fromhex(salt), n=2**15, r=8, p=1, maxmem=64*1024*1024).hex()
 
 def cookie_token(env):
-    match=re.search(r"(?:^|;\s*)still_session=([0-9a-f]{64})(?:;|$)",env.get("HTTP_COOKIE",""))
+    match=re.search(rf"(?:^|;\s*){COOKIE}=([0-9a-f]{{64}})(?:;|$)",env.get("HTTP_COOKIE",""))
     return match.group(1) if match else None
 
 def cookie(value, age):
@@ -172,7 +173,7 @@ def dispatch(env,start):
     if not path.startswith("/api/"):
         if method not in ("GET","HEAD") or path not in FILES:
             return json_error(start,404,"Not found.")
-        filename=ROOT/"public"/FILES[path]
+        filename=PUBLIC/FILES[path]
         content=filename.read_bytes()
         content_type=mimetypes.guess_type(filename)[0] or "application/octet-stream"
         if filename.suffix==".js": content_type="text/javascript; charset=utf-8"

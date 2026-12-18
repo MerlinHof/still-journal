@@ -5,14 +5,28 @@ export function recurringWords(entries,limit=8){
  for(const e of entries){const words=new Set((String(e.text||'')+' '+String(e.reflection||'')+' '+String(e.memory||'')).toLocaleLowerCase().match(/[\p{L}][\p{L}'’-]{3,}/gu)||[]);for(const w of words)if(!STOP.has(w))counts.set(w,(counts.get(w)||0)+1)}
  return [...counts].filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,limit).map(([word,days])=>({word,days}));
 }
+const rawAnswers = (entries,id) => entries.map(e=>e.answers?.[id]);
+const selected = v => (Array.isArray(v)?v:[v]).filter(x=>typeof x==='string'&&x.trim());
 export function distribution(entries,t){
- const values=entries.map(e=>e.answers?.[t.id]).filter(v=>v!==undefined&&v!==null&&v!=='');
- if(t.type!=='choice'){const nums=values.map(Number).filter(Number.isFinite);return {total:nums.length,mean:nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:null,min:nums.length?Math.min(...nums):null,max:nums.length?Math.max(...nums):null}}
- return {total:values.length,options:t.options.map(o=>({...o,count:values.filter(v=>v===o.label).length}))}
+ const values=rawAnswers(entries,t.id);
+ if(t.type==='number'||t.type==='duration'){
+  const nums=values.flatMap(v=>(typeof v==='number'||typeof v==='string'&&v.trim())&&Number.isFinite(Number(v))?[Number(v)]:[]);
+  return {total:nums.length,mean:nums.length?nums.reduce((a,b)=>a+b/nums.length,0):null,min:nums.length?Math.min(...nums):null,max:nums.length?Math.max(...nums):null,options:[]};
+ }
+ const opts=t.options||[];
+ if(!opts.length) return {total:values.filter(v=>typeof v==='string'&&v.trim()).length,options:[]};
+ const selections=values.map(selected).filter(v=>v.length);
+ const counts=new Map();
+ for(const answers of selections) for(const key of new Set(answers)) counts.set(key,(counts.get(key)||0)+1);
+ return {total:selections.length,options:opts.map(o=>({...o,count:counts.get(o.label)||0}))};
 }
 export function observedMood(entries,tracker,mood){
+ if(!tracker||!mood)return [];
  const categories=tracker.options||[],moodLabels=mood.options?.map(o=>o.label)||[];
- return categories.map(o=>{const values=entries.filter(e=>e.answers?.[tracker.id]===o.label&&moodLabels.includes(e.answers?.[mood.id])).map(e=>e.answers[mood.id]);return {...o,count:values.length,distribution:moodLabels.map(label=>({label,count:values.filter(x=>x===label).length,color:mood.options.find(v=>v.label===label)?.color}))}}).filter(x=>x.count>0);
+ return categories.map(o=>{
+  const values=entries.filter(e=>selected(e.answers?.[tracker.id]).includes(o.label)&&moodLabels.includes(e.answers?.[mood.id])).map(e=>e.answers[mood.id]);
+  return {...o,count:values.length,distribution:moodLabels.map(label=>({label,count:values.filter(x=>x===label).length,color:mood.options.find(v=>v.label===label)?.color}))};
+ }).filter(x=>x.count>0);
 }
 export async function reflectOnDevice(entries,onProgress=()=>{}){
  if(!globalThis.LanguageModel?.availability)throw Error('This browser does not offer a local language model. Private descriptive insights are still available.');

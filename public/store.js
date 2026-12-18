@@ -9,7 +9,7 @@ const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let dbp;
 function getDb(){
  if(!dbp)dbp=new Promise((resolve,reject)=>{
-  const r=indexedDB.open('still-e2ee-v1',1);
+  const r=indexedDB.open('still-release2',1);
   r.onupgradeneeded=()=>r.result.createObjectStore('vaults');
   r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();dbp=null};resolve(r.result)};
   r.onerror=()=>{dbp=null;reject(r.error||Error('Cannot open device storage'))};
@@ -30,7 +30,7 @@ async function holdWriter(email,wait=false){
   // Hold a single same-origin writer for this account until explicit lock,
   // sign-out or browser teardown. This prevents a second stale UI from
   // overwriting IndexedDB's only pending change index.
-  navigator.locks.request('still-writer:'+email,wait?{signal:AbortSignal.timeout(1200)}:{ifAvailable:true},async lock=>{
+  navigator.locks.request('still-release2-writer:'+email,wait?{signal:AbortSignal.timeout(1200)}:{ifAvailable:true},async lock=>{
    if(!lock){reject(lockError());return}
    resolve(release);await hold;
   }).catch(reject)
@@ -99,7 +99,7 @@ export class Vault{
   }catch(error){this.releaseWriter?.();this.releaseWriter=null;throw error}
  }
  async resume(){
-  let raw;try{raw=JSON.parse(sessionStorage.getItem('still-unlock-v1'))}catch{}
+  let raw;try{raw=JSON.parse(sessionStorage.getItem('still-release2-unlock'))}catch{}
   if(!raw)return false;
   try{
    this.releaseWriter=await holdWriter(raw.email,true);this.keys=await importKeys(raw.keys);
@@ -108,9 +108,9 @@ export class Vault{
    try{const u=await api('me','GET',undefined,this.user.id);if(u.id!==this.user.id)throw Error('Different account');this.online=true}catch(e){if(!e.offline)throw e;this.online=false}
    if(this.online)await this.sync();else this.onStatus('Saved on device · offline');
    return true
-  }catch{this.releaseWriter?.();this.releaseWriter=null;sessionStorage.removeItem('still-unlock-v1');return false}
+  }catch{this.releaseWriter?.();this.releaseWriter=null;sessionStorage.removeItem('still-release2-unlock');return false}
  }
- async remember(){const keys={};for(const k of ['device','journal','index'])keys[k]=bytes(await crypto.subtle.exportKey('raw',this.keys[k]));sessionStorage.setItem('still-unlock-v1',JSON.stringify({email:this.user.email,keys}))}
+ async remember(){const keys={};for(const k of ['device','journal','index'])keys[k]=bytes(await crypto.subtle.exportKey('raw',this.keys[k]));sessionStorage.setItem('still-release2-unlock',JSON.stringify({email:this.user.email,keys}))}
  persist(){
  // Snapshot references are immutable after set(); only newly changed records are encrypted.
  this.persistChain=this.persistChain.catch(()=>{}).then(async()=>{
@@ -212,7 +212,7 @@ export class Vault{
    }
    // Retain the encrypted offline copy; removing it on sign-out turns a
    // transient server outage into a loss of otherwise recoverable data.
-   this.closed=true;sessionStorage.removeItem('still-unlock-v1');
+   this.closed=true;sessionStorage.removeItem('still-release2-unlock');
    this.releaseWriter?.();this.releaseWriter=null;
   }finally{
    this.closing=false;

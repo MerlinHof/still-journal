@@ -21,7 +21,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 ROOT=Path(__file__).resolve().parents[1]
 # Use the independently implemented protocol from our API test for fixture generation.
 from test_server import client_keys,seal
-BASE="http://127.0.0.1:18282"
+BASE="http://127.0.0.1:"+os.environ.get("TEST_PORT","18282")
 EMAIL="demo@example.test"
 PASSWORD="a very strong synthetic password"
 def seed():
@@ -50,7 +50,7 @@ def run(screenshots):
     errors=[]
     with tempfile.TemporaryDirectory() as d:
         # test_server imports server with a test-only DATA_DIR; use an isolated actual HTTP process.
-        env={**os.environ,"DATA_DIR":d,"PORT":"18282","PUBLIC_ORIGIN":BASE,"STILL_ENV":"test"}
+        env={**os.environ,"DATA_DIR":d,"PORT":BASE.rsplit(":",1)[1],"PUBLIC_ORIGIN":BASE,"STILL_ENV":"test"}
         proc=subprocess.Popen([sys.executable,"server.py"],cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
         try:
             assert "listening" in proc.stdout.readline()
@@ -68,10 +68,12 @@ def run(screenshots):
                         page.locator("#toast").wait_for(state="hidden",timeout=6000)
                         page.screenshot(path=str(shots/(name+".jpg")),type="jpeg",quality=88,animations="disabled")
                 page.get_by_role("heading",name="Welcome back.").wait_for();shot("login")
-                if not screenshots:page.get_by_role("button",name="Create account",exact=True).click()
+                if not screenshots:
+                    page.get_by_role("button",name="Create account",exact=True).click()
+                    page.locator("#first-name").fill("Alex")
                 page.locator("#email").fill(EMAIL);page.locator("#password").fill(PASSWORD)
                 page.get_by_role("button",name="Sign in" if screenshots else "Create account",exact=True).click()
-                page.get_by_role("heading",name="Today",exact=True).wait_for(timeout=60000)
+                page.get_by_role("heading",name="Today" if screenshots else "Hello, Alex.",exact=True).wait_for(timeout=60000)
                 page.get_by_role("button",name="Settings",exact=True).click()
                 page.locator("#display-name").fill("Alex")
                 page.get_by_role("button",name="Today",exact=True).click()
@@ -79,6 +81,10 @@ def run(screenshots):
                 page.get_by_role("button",name="Begin today’s ritual").click()
                 page.get_by_role("heading",name="How did you feel today?").wait_for();shot("ritual")
                 page.get_by_role("button",name="Good",exact=True).click()
+                page.get_by_role("button",name="Joy",exact=True).click()
+                page.get_by_role("button",name="Hope",exact=True).click()
+                assert page.get_by_role("button",name="Joy",exact=True).get_attribute("aria-pressed")=="true"
+                page.get_by_role("button",name="Continue",exact=True).click()
                 page.get_by_role("button",name="A little",exact=True).click()
                 page.get_by_role("heading",name="What was behind the tears?").wait_for()
                 page.get_by_role("button",name="Relief",exact=True).click()
@@ -86,9 +92,11 @@ def run(screenshots):
                 page.get_by_role("button",name="Write",exact=True).click();page.locator("[data-field=text]").fill("I walked beside the water today. The trees were still and the light was soft.\n\nI want to make more room for moments like this, without rushing through them.")
                 shot("writing")
                 page.get_by_role("button",name="Close",exact=True).click();page.locator("[data-field=memory]").fill("A walk beside the water")
-                page.locator("[data-field=intention]").fill("Take a slow morning.");page.get_by_role("button",name="Close the day").click()
+                page.locator("[data-field=grateful]").fill("Morning light");page.locator("[data-field=intention]").fill("Take a slow morning.");page.get_by_role("button",name="Close the day").click()
                 page.wait_for_timeout(1400)
                 page.get_by_role("button",name="Your year",exact=True).click();page.get_by_role("heading",name="Your year",exact=True).wait_for();shot("year")
+                page.locator("#plot-sort").select_option("most")
+                page.get_by_role("heading",name="Gratitude",exact=True).last.wait_for()
                 page.get_by_role("button",name="Expand Mood").click();page.locator("dialog").wait_for();page.get_by_role("button",name="Close dialog").click()
                 page.get_by_role("button",name="Journal",exact=True).click();page.get_by_role("heading",name="Your journal").wait_for();shot("journal")
                 page.get_by_text("A walk beside the water",exact=True).click();page.get_by_role("heading",name="Observations").wait_for()
@@ -97,6 +105,12 @@ def run(screenshots):
                 page.locator("[name=mattered]").fill("Time outdoors and good conversations.")
                 page.get_by_role("button",name="Save reflection").click()
                 page.get_by_role("button",name="Settings",exact=True).click()
+                page.locator("#language").select_option("de")
+                assert page.locator("html").get_attribute("lang")=="de"
+                page.locator("#language").select_option("fr")
+                assert page.locator("html").get_attribute("lang")=="fr"
+                page.locator("#language").select_option("en")
+                page.get_by_role("heading",name="About Still").wait_for()
                 page.get_by_role("button",name="New tracker").click()
                 page.locator("#tracker-name").fill("Coffee");page.locator("#tracker-question").fill("Did you drink coffee?")
                 page.get_by_role("button",name="Save tracker").click()

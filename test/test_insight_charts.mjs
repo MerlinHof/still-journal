@@ -1,9 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-// Load the browser ESM module directly without adding a package.json to the app.
-const source = await readFile(new URL('../public/insight-charts.js',import.meta.url));
-const {chartData,renderInsightCharts} = await import('data:text/javascript;base64,' + source.toString('base64'));
+import {chartData,renderInsightCharts} from '../public/insight-charts.js';
 const trackers=[{id:'mood',options:[{label:'Neutral',color:'#b0bb97'},{label:'Good',color:'#518887'}]}];
 const entries=[
   {date:'2024-01-30',answers:{mood:'Former'}},
