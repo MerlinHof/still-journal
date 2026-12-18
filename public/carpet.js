@@ -138,7 +138,15 @@ export function createCarpet(options) {
   const shift = (target,direction,label)=>`<button class="carpet-shift" type="button" data-action="move-plot" data-id="${esc(t.id)}" data-target="${esc(target||'')}" data-direction="${direction}" aria-label="${esc(label+' · '+t.name)}" title="${esc(label)}" ${target?'':'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${direction==='up'?'m4.5 9.5 3.5-3.5 3.5 3.5':'m4.5 6.5 3.5 3.5 3.5-3.5'}"/></svg></button>`;
   const reordering=!expanded&&moving?.reorder;
   const grip=reordering?`<span class="carpet-grip" title="${esc(L.move)}" aria-hidden="true"><svg viewBox="0 0 16 16">${[4,8,12].map(y=>`<circle cx="6" cy="${y}" r="1"/><circle cx="10" cy="${y}" r="1"/>`).join('')}</svg></span>`:'';
-  return `<section class="panel plot ${expanded?'plot-expanded':''}" ${reordering?`data-carpet-sortable="${esc(t.id)}"`:''}><div class="section-title"><div class="carpet-heading">${grip}<div><h3>${esc(t.name)}</h3><small>${esc(L.observationCount(nf.format(rows.size),y,rows.size))}</small></div></div>${expanded?'':`<div class="carpet-actions">${reordering?shift(moving.up,'up',L.earlier)+shift(moving.down,'down',L.later):''}<button class="button ghost" type="button" data-action="expand-plot" data-id="${esc(t.id)}" aria-label="${esc(L.expand+' '+t.name)}">${esc(L.expand)}</button></div>`}</div><div class="plot-scroll"><div class="plot-grid" data-carpet-grid>${cells}</div></div><div class="plot-foot"><div class="legend">${legend}<span><i class="swatch empty-swatch"></i>${esc(L.none)}</span></div><output class="plot-readout">${esc(L.readout)}</output></div></section>`;
+  const expand=`<button class="carpet-expand" type="button" data-action="expand-plot" data-id="${esc(t.id)}" aria-label="${esc(L.expand+' '+t.name)}" title="${esc(L.expand)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5h3v3m-6 6h-3v-3m9-6-4 4m-5 5 4-4"/></svg></button>`;
+  return `<section class="panel plot carpet-panel ${expanded?'plot-expanded':''}" ${reordering?`data-carpet-sortable="${esc(t.id)}"`:''}>
+    <header class="carpet-head">
+      <div class="carpet-heading">${grip}<div class="carpet-label"><h3 title="${esc(t.name)}">${esc(t.name)}</h3><small>${esc(L.observationCount(nf.format(rows.size),y,rows.size))}</small></div></div>
+      ${expanded?'':`<div class="carpet-actions">${reordering?`<div class="carpet-order-tools">${shift(moving.up,'up',L.earlier)+shift(moving.down,'down',L.later)}</div>`:''}${expand}</div>`}
+    </header>
+    <div class="plot-scroll"><div class="plot-grid" data-carpet-grid>${cells}</div></div>
+    <div class="plot-foot"><div class="legend">${legend}<span><i class="swatch empty-swatch"></i>${esc(L.none)}</span></div><output class="plot-readout">${esc(L.readout)}</output></div>
+  </section>`;
  }
  return {...model,get,render,controls};
 }

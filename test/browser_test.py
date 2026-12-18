@@ -82,13 +82,29 @@ def run(screenshots):
                 page.locator("#display-name").fill("Alex")
                 page.get_by_role("button",name="Today",exact=True).click()
                 page.wait_for_timeout(800);shot("today")
-                hero=page.locator(".hero")
-                page.wait_for_timeout(320)
-                original=hero.bounding_box()
-                for target in [hero,page.locator(".hero-photo"),page.locator(".hero h2"),page.locator(".hero .primary"),page.locator(".hero [data-action=quick-write]")]:
-                    target.hover()
-                    page.wait_for_timeout(150)
-                    assert abs(hero.bounding_box()["height"]-original["height"])<1
+                def stable_cover(p,completed):
+                    cover=p.locator(".today-cover")
+                    assert cover.get_attribute("data-completed")==str(completed).lower()
+                    assert p.get_by_role("button",name="Choose a date").count()==0
+                    if p.viewport_size["width"]<500:return
+                    target=cover.locator(".primary")
+                    for width in [1440,1000,760]:
+                        p.set_viewport_size({"width":width,"height":920})
+                        for zoom in ["100%","125%"]:
+                            p.locator("body").evaluate("(e,z)=>e.style.zoom=z",zoom)
+                            target.scroll_into_view_if_needed()
+                            p.mouse.move(1,1)
+                            size=lambda:cover.evaluate("e=>[e.offsetWidth,e.offsetHeight]")
+                            geometry=size()
+                            for _ in range(3):
+                                target.hover()
+                                p.wait_for_timeout(175)
+                                assert size()==geometry,(completed,width,zoom,geometry,size())
+                                p.mouse.move(1,1)
+                    p.locator("body").evaluate("e=>e.style.removeProperty('zoom')")
+                    p.set_viewport_size({"width":1440,"height":1000})
+                    p.evaluate("window.scrollTo(0,0)")
+                stable_cover(page,False)
                 assert page.locator(".topline").count()==0
                 page.get_by_role("button",name="Begin today’s ritual").click()
                 assert page.locator("[aria-current=step]").inner_text()=="Check-in"
@@ -105,8 +121,16 @@ def run(screenshots):
                 shot("writing")
                 page.get_by_role("button",name="Close",exact=True).click();page.locator("[data-field=memory]").fill("A walk beside the water")
                 page.locator("[data-field=grateful]").fill("Morning light");page.locator("[data-field=intention]").fill("Take a slow morning.");page.get_by_role("button",name="Close the day").click()
-                page.wait_for_timeout(1400)
+                page.wait_for_timeout(700)
+                stable_cover(page,True)
                 page.get_by_role("button",name="Your year",exact=True).click();page.get_by_role("heading",name="Your year",exact=True).wait_for();shot("year")
+                def aligned():
+                    controls=page.locator(".year-tools .select-ui-trigger,.year-secondary .button")
+                    assert controls.count()==4
+                    heights=[o.bounding_box()["height"] for o in controls.all()]
+                    assert max(heights)-min(heights)<2,heights
+                    assert page.locator(".year-secondary").bounding_box()["y"]+1>=page.locator(".year-primary").bounding_box()["y"]
+                aligned()
                 assert page.locator("#plot-group").input_value()=="highlights"
                 page.locator('[data-action=move-plot][data-direction=down]:enabled').first.click()
                 page.locator("#plot-group").select_option("all")
@@ -139,7 +163,10 @@ def run(screenshots):
                     page.get_by_role("button",name="Add daily calendar reminder").click()
                 assert "RRULE:FREQ=DAILY" in Path(ev.value.path()).read_text()
                 page.wait_for_timeout(1200)
-                page.locator("#theme").select_option("dark");page.get_by_role("button",name="Today",exact=True).click();shot("dark")
+                page.locator("#theme").select_option("dark")
+                page.get_by_role("button",name="Your year",exact=True).click()
+                aligned();shot("year-dark")
+                page.get_by_role("button",name="Today",exact=True).click();shot("dark")
                 page.locator(".sidebar-sync").first.click();page.wait_for_timeout(1000)
                 page.reload();page.get_by_role("heading",name="Hello, Alex.",exact=True).wait_for()
                 # Offline edits, then another browser context reads decrypted synced data.

@@ -166,3 +166,11 @@ Highlights is the default year view; in **Your order**, use the grip or arrow
 buttons to reorder charts. This preference syncs inside the encrypted vault.
 The sign-in form supports browser Password AutoFill and a show/hide control;
 the browser or password manager decides whether to offer to save a password.
+
+### Still 2.2 · The journal edition
+
+Still is a book you return to: one place to write today, find past days, and
+notice patterns in your year. The visual system uses a shared rhythm, control
+height, and warm paper/ink palette. The logged-out screens and Today use original
+journal illustrations drawn in `public/journal-art.js`, not reused photography.
+The release keeps the existing account, encrypted database, and offline vault.
