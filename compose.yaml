@@ -3,7 +3,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      NODE_ENV: production
+      STILL_ENV: production
       PUBLIC_ORIGIN: "https://${STILL_DOMAIN:?Set STILL_DOMAIN in .env}"
     volumes:
       - still-data:/app/data
