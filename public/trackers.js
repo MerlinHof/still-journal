@@ -1,7 +1,7 @@
-const palette=['#c08c85','#d6ae88','#d8cba2','#a8baa1','#64917a'];
-const cool=['#dce4e5','#a0bacd','#6d8fac'];
+const palette=['#685887','#9d8db9','#c9afbe','#edab88','#db7459'];
+const cool=['#cbdce5','#88abc1','#466b91'];
 const purple=['#e2dce8','#b6a1c8','#836c9e'];
-const yes=['#e0e1da','#83a491'];
+const yes=['#c9bdcf','#6f648f'];
 const t=(id,group,name,question,opts,colors=palette,active=true)=>({id,group,name,question,options:opts.split('|').map((label,i)=>({label,color:colors[i]||palette[i%5]})),active,type:'choice'});
 export const defaults=[
 t('mood','Emotions','Mood','How did you feel today?','Terrible|Bad|Neutral|Good|Wonderful'),

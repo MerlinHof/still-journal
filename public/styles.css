@@ -130,8 +130,8 @@ form,.field{display:grid;gap:10px}
 .ritual .step-header .button{margin-inline-start:-8px}
 .progress{height:3px;background:var(--soft);border-radius:4px;overflow:hidden;margin:12px 0 15px}
 .progress>div{height:100%;background:var(--accent);transition:width .24s var(--ease-quiet)}
-.ritual-stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:3px;border-radius:15px;background:var(--soft);padding:3px;margin-bottom:27px}
-.ritual-stages .button{min-height:34px;padding:5px 3px;border:0;border-radius:12px;font-size:12px}
+.ritual-stages{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;border-radius:15px;background:var(--soft);padding:4px;margin-bottom:27px}
+.ritual-stages .button{min-height:40px;padding:5px 3px;border:0;border-radius:12px;font-size:12px}
 .ritual-stages .button[aria-current=step],.ritual-stages .button.active{background:var(--paper);box-shadow:0 1px 4px #18271e1c}
 .question{text-align:center;margin:15px 0 19px}
 .question h2{max-width:21ch;margin:6px auto 0;font-size:clamp(30px,3.8vw,46px)}
@@ -191,10 +191,11 @@ dialog::backdrop{background:#1021188c;backdrop-filter:blur(3px)}
 #toast{display:none;position:fixed;z-index:12;right:16px;bottom:17px;max-width:min(370px,calc(100vw - 32px));padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:13px}
 #toast.visible{display:block}
 
-.ritual-stages{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none;padding:4px}
+
 .ritual-stages .button.active,.ritual-stages .button.active:hover{background:var(--accent);color:var(--accent-ink)}
 .progress{margin:14px 0 20px}
-.option-mark svg{width:16px;height:16px}
+.option-mark svg{width:16px;height:16px;animation:mark-in .25s var(--ease-quiet)}
+@keyframes mark-in{from{scale:.45;opacity:.1}}
 .option-mark{color:var(--muted);font-variant-numeric:tabular-nums}
 .option.selected{color:var(--accent)}
 .options{gap:9px}
@@ -240,7 +241,7 @@ dialog::backdrop{background:#1021188c;backdrop-filter:blur(3px)}
  .sidebar-bottom .sidebar-sync{grid-template-columns:minmax(0,1fr) 14px;min-height:30px;padding:2px 5px;font-size:10px}
  .sidebar-sync .sync{white-space:nowrap;max-width:74px;overflow:hidden;text-overflow:ellipsis}
  .nav{grid-column:1/-1;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin-top:5px}
- .nav button{padding:5px 1px;justify-content:center;flex-direction:column;gap:4px;text-align:center;font-size:10px;line-height:1.15}
+ .nav button{min-width:0;padding:5px 1px;justify-content:center;flex-direction:column;gap:4px;text-align:center;font-size:10px;line-height:1.15}
  .nav button.active{background:var(--soft);box-shadow:none}
  .page-head h1{font-size:clamp(35px,10vw,46px)}
  .year-primary,.year-secondary{width:100%;gap:6px}

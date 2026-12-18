@@ -25,6 +25,11 @@
 .carpet-panel.plot-expanded .plot-scroll .plot-grid{grid-template-columns:32px repeat(31,minmax(12px,1fr));min-width:550px;gap:3px}
 .carpet-panel .plot-month,.carpet-panel .plot-day{font-size:.64rem;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--muted)}
 .carpet-panel .plot-month{text-align:start}
+.plot-grid .plot-day{white-space:nowrap;justify-self:center}
+.plot-day:not(.major,.axis-current){visibility:hidden}
+.plot-grid .axis-current{color:var(--accent);font-weight:750}
+.plot-grid:has(.axis-current) .plot-day.major:not(.axis-current){visibility:hidden}
+.plot-grid .plot-day.axis-current{background:var(--soft);border-radius:4px}
 .carpet-panel.plot-expanded .plot-month,.carpet-panel.plot-expanded .plot-day{font-size:.7rem}
 .carpet-panel .cell{appearance:none;display:block;width:100%;min-width:0;aspect-ratio:1;padding:0;border:0;border-radius:clamp(1px,.21vw,3px);opacity:1;box-shadow:none}
 .carpet-panel .cell:not(.filled):not(:disabled){background:var(--carpet-cell);border:0}
@@ -36,7 +41,7 @@
 .carpet-panel .legend>span,.carpet-key-ramp{display:inline-flex;align-items:center;gap:4px}
 .carpet-panel .legend .swatch{flex:none;margin-right:0;border-radius:3px;width:8px;height:8px}
 .carpet-panel .legend .empty-swatch{background:var(--carpet-cell)!important;border:0}
-.carpet-ramp{display:block;width:40px;height:7px;border-radius:20px;background:linear-gradient(90deg,#d6dfcd,#b2c7af,#96b195,#6f947b,#456a57)}
+.carpet-ramp{display:block;width:40px;height:7px;border-radius:20px;}
 .carpet-panel .plot-readout{border-top:1px solid var(--line);padding-top:11px;color:var(--muted);font-size:.76rem;line-height:1.35;min-height:1.35em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .carpet-panel.carpet-dragging{opacity:.72}
 .carpet-panel.carpet-drop{outline:2px solid var(--accent);outline-offset:-3px}

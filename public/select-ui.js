@@ -46,7 +46,7 @@ function enhance(select) {
   select.before(wrapper);
   wrapper.append(select, trigger, menu);
   originalLabels.forEach(x => x.addEventListener('click', e => {
-    if (!e.defaultPrevented && select.isConnected) {
+    if (!wrapper.contains(e.target) && !e.defaultPrevented && select.isConnected) {
       e.preventDefault();
       trigger.focus();
     }

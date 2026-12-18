@@ -41,7 +41,7 @@ const defaultLabels = t => ({
 const plain = (text, params = {}) => text.replace(/\{(\w+)\}/g, (token, key) => params[key] ?? token);
 const companions = [['reflection', 'reflection', '#8d9f9e'], ['text', 'text', '#7f987f'], ['memory', 'memory', '#b1957d'], ['intention', 'intention', '#9d93ac'], ['grateful', 'grateful', '#b39b74'], ['media', 'attachments', '#9a9fae']];
 const exists = x => x != null && (typeof x === 'string' ? Boolean(x.trim()) : Array.isArray(x) ? x.some(exists) : typeof x !== 'object');
-const numericScale = ['#d6dfcd', '#b2c7af', '#96b195', '#6f947b', '#456a57'];
+const numericScale = ['#eedfe8', '#d2b9cf', '#b393bb', '#8869a2', '#594278'];
 const pad = n => String(n).padStart(2, '0');
 export const highlightedPlots = Object.freeze(['mood', 'home', 'stress', 'energy', 'sleep', 'activity', 'food', 'freedom', 'journal:text', 'journal:reflection']);
 export function makePlotData({
@@ -214,7 +214,7 @@ export function createCarpet(options) {
     const yearMonths = calendarFor(y);
     let cells = '<span></span>' + Array.from({
       length: 31
-    }, (_, i) => `<span class="plot-day">${[1, 5, 10, 15, 20, 25, 31].includes(i + 1) ? i + 1 : ''}</span>`).join('');
+    }, (_, i) => `<span class="plot-day ${[1, 5, 10, 15, 20, 25, 31].includes(i + 1) ? 'major' : ''}">${i + 1}</span>`).join('');
     for (let m = 0; m < 12; m++) {
       cells += `<span class="plot-month">${esc(months[m])}</span>`;
       const monthLen = yearMonths[m].length;
@@ -255,7 +255,7 @@ export function createCarpet(options) {
     }
     const swatch = (text, background) => `<span><i class="swatch" style="background:${background}"></i>${esc(text)}</span>`;
     let legend = '';
-    if (nq && values.length) legend = `<span class="carpet-key-ramp"><i class="carpet-ramp"></i>${esc(formatted(min))}${max > min ? ' – ' + esc(formatted(max)) : ''}</span>`;else if (categories) {
+    if (nq && values.length) legend = `<span class="carpet-key-ramp"><i class="carpet-ramp" style="background:linear-gradient(90deg,${numericScale.join(',')})"></i>${esc(formatted(min))}${max > min ? ' – ' + esc(formatted(max)) : ''}</span>`;else if (categories) {
       legend = [...opts].map(([label, c]) => swatch(t.displayOptions?.[label] ?? label, c)).join('');
       if (marks.multi) legend += swatch(L.some, 'linear-gradient(135deg,#9cae91 50%,#b49eae 50%)');
       if (marks.legacy) legend += swatch(L.legacy, neutral);

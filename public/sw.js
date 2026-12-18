@@ -1,5 +1,36 @@
-const CACHE='still-shell-v10';
-const ASSETS=['/','/index.html','/styles.css','/app.js','/store.js','/trackers.js','/insights.js','/insight-charts.js','/insight-charts.css','/manifest.webmanifest','/icon.png','/icon-512.png','/carpet.js','/carpet.css','/i18n.js','/tracker-language.js','/select-ui.js','/journal-art.js','/cover.css','/components.js','/motion.js','/home.js','/ritual.js','/check-in.js','/reflection.js'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('still-shell-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const url=new URL(e.request.url);if(e.request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;if(!ASSETS.includes(url.pathname)&&e.request.mode!=='navigate')return;e.respondWith(fetch(e.request).then(resp=>{if(resp.ok){const clone=resp.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(e.request,clone)))}return resp}).catch(async()=>await caches.match(e.request)||(e.request.mode==='navigate'?await caches.match('/'):Response.error())))});
+// Install the interface atomically so an offline launch never mixes module versions.
+// Change the cache name whenever any shell asset changes.
+const CACHE = 'still-shell-v11';
+const ASSETS = [
+  '/', '/index.html', '/manifest.webmanifest', '/icon.png', '/icon-512.png',
+  '/styles.css', '/cover.css', '/insight-charts.css', '/carpet.css',
+  '/app.js', '/store.js', '/trackers.js', '/insights.js', '/insight-charts.js',
+  '/carpet.js', '/i18n.js', '/tracker-language.js', '/select-ui.js',
+  '/journal-art.js', '/components.js', '/motion.js', '/home.js', '/ritual.js',
+  '/check-in.js', '/reflection.js'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter(key => key.startsWith('still-shell-') && key !== CACHE)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (!ASSETS.includes(url.pathname)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    return await cache.match(url.pathname) || fetch(request);
+  })());
+});

@@ -53,7 +53,8 @@ function settings() {
 }
 function trackers() {
   const stored = settings().trackers || defaults;
-  return [...stored, ...defaults.filter(t => !stored.some(x => x.id === t.id))];
+  const ids = new Set(stored.map(item => item.id));
+  return [...stored, ...defaults.filter(item => !ids.has(item.id))];
 }
 function active(d = date, e = entry(d)) {
   return questions(trackers(), e.answers);
@@ -378,8 +379,14 @@ function render() {
     insights,
     settings: settingsView
   }[route] || today;
+  const folded = new Set([...root.querySelectorAll('.tracker-group:not([open]) summary')].map(el => el.textContent));
   const screen = route === 'ritual' ? route + ':' + step : route;
   paint(root, shell(view()), screen !== renderedRoute);
+  if (route === 'settings' && folded.size) {
+    for (const group of root.querySelectorAll('.tracker-group')) {
+      group.open = !folded.has(group.querySelector('summary').textContent);
+    }
+  }
   renderedRoute = screen;
   enhanceSelects(root);
 }
@@ -388,6 +395,7 @@ function showModal(title, html) {
   modal.innerHTML = `<div class="section-title"><h2>${esc(title)}</h2>${button('×', 'close-modal', 'ghost', "aria-label=\"" + esc(translate("Close dialog")) + "\"")}</div>${html}`;
   enhanceSelects(modal);
   if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
 }
 async function showVersions(id, before) {
   const owner = vault;
@@ -551,16 +559,20 @@ async function addAttachment(file) {
     toast(translate("Choose a PNG, JPEG, WebP, GIF or audio file."));
     return;
   }
-  if ((entry().attachments || []).length >= 5) {
+  if (vault !== initialOwner || initialOwner.closed) return;
+  if ((entry(initialDate).attachments || []).length >= 5) {
     toast(translate("Maximum five attachments per day."));
     return;
   }
-  if (vault !== initialOwner || initialOwner.closed) return;
   const target = initialDate,
     owner = initialOwner;
   const reader = new FileReader();
   reader.onload = () => {
-    if (vault !== owner || owner.closed) return;
+    if (vault !== owner || owner.closed || owner.closing) return;
+    if ((entry(target).attachments || []).length >= 5) {
+      toast(translate("Maximum five attachments per day."));
+      return;
+    }
     updateEntry({
       attachments: [...(entry(target).attachments || []), {
         name: file.name || translate("Voice note"),
@@ -775,9 +787,16 @@ document.addEventListener('click', async ev => {
         render();
         toast(translate("Your day is saved. Rest well."));
         break;
-      case 'focus':
+      case 'focus': {
+        const field = $('.writing');
+        const {selectionStart, selectionEnd, scrollTop} = field;
         focus = !focus;
-        render();
+        document.body.classList.toggle('focus-mode', focus);
+        b.textContent = translate(focus ? 'Exit focus' : 'Focus mode');
+        field.focus({preventScroll:true});
+        field.setSelectionRange(selectionStart,selectionEnd);
+        field.scrollTop = scrollTop;
+      }
         break;
       case 'year-prev':
         year = Math.max(1900, year - 1);
@@ -1017,19 +1036,27 @@ document.addEventListener('click', async ev => {
         window.print();
         break;
       case 'lock':
-        if (recording?.state === 'recording') recording.stop();
-        await vault.lock();
-        vault = null;
-        aiResult = '';
-        aiRunning = false;
-        auth();
-        break;
       case 'logout':
         if (recording?.state === 'recording') recording.stop();
-        await vault.close();
+        if (a === 'lock') await vault.lock();
+        else await vault.close();
+        // Clear all per-account presentation state, including hidden modal contents.
         vault = null;
-        aiResult = '';
-        aiRunning = false;
+        modal.close();
+        modal.replaceChildren();
+        query = aiResult = renderedRoute = '';
+        aiRunning = focus = false;
+        editingTracker = null;
+        authMode = 'login';
+        route = 'today';
+        date = dateKey();
+        year = archiveYear = new Date().getFullYear();
+        month = new Date().getMonth();
+        insightMonth = date.slice(0,7);
+        association = 'home';
+        plotGroup = 'highlights';
+        plotSort = 'order';
+        archiveMode = 'timeline';
         auth();
         break;
     }
@@ -1098,6 +1125,7 @@ document.addEventListener('change', ev => {
       trackers: ts
     });
     render();
+    [...root.querySelectorAll('[data-tracker-toggle]')].find(item => item.dataset.trackerToggle === x.dataset.trackerToggle)?.focus({preventScroll:true});
   } else if (x.id === 'tracker-type' || x.id === 'condition-parent') {
     captureTracker();
     trackerDialog();
@@ -1111,19 +1139,33 @@ document.addEventListener('change', ev => {
 function readPlotCell(ev) {
   const el = ev.target.closest?.('[data-plot-detail]'),
     output = el?.closest('.plot')?.querySelector('.plot-readout');
-  if (output) output.textContent = el.dataset.plotDetail;
+  if (!output || el.disabled) return;
+  output.textContent = el.dataset.plotDetail;
+  highlightAxes(el.closest('[data-carpet-grid]'), el.dataset.date);
 }
-document.addEventListener('pointerout', event => {
-  const panel = event.target.closest?.('[data-carpet-grid]');
-  if (panel && !panel.contains(event.relatedTarget) && !panel.contains(document.activeElement)) {
-    panel.closest('.plot').querySelector('.plot-readout').textContent = t('Select a day');
-  }
-});
+function highlightAxes(grid, date) {
+  grid.querySelectorAll('.axis-current').forEach(label => label.classList.remove('axis-current'));
+  if (!date) return;
+  const [,month,day] = date.split('-').map(Number);
+  grid.querySelectorAll('.plot-month')[month-1]?.classList.add('axis-current');
+  grid.querySelectorAll('.plot-day')[day-1]?.classList.add('axis-current');
+}
+
+function leavePlot(event) {
+  const grid = event.target.closest?.('[data-carpet-grid]');
+  if (!grid || grid.contains(event.relatedTarget)) return;
+  const focused = event.type === 'pointerout' && grid.querySelector('.cell:focus-visible');
+  if (focused) return readPlotCell({target:focused});
+  highlightAxes(grid);
+  grid.closest('.plot').querySelector('.plot-readout').textContent = t('Select a day');
+}
+document.addEventListener('pointerout', leavePlot);
+document.addEventListener('focusout', leavePlot);
 document.addEventListener('pointerover', readPlotCell);
 document.addEventListener('focusin', readPlotCell);
 document.addEventListener('keydown', carpetKeydown);
 document.addEventListener('keydown', e => {
-  if (route !== 'ritual' || modal.open || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input,textarea,select,[contenteditable]')) return;
+  if (e.repeat || route !== 'ritual' || modal.open || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input,textarea,select,[contenteditable]')) return;
   if (/^[1-9]$/.test(e.key)) {
     const b = document.querySelectorAll('.option')[Number(e.key) - 1];
     if (b) {
