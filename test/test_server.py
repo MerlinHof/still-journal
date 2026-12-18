@@ -5,6 +5,7 @@ import hmac
 import io
 import json
 import os
+import re
 import sqlite3
 import tempfile
 import unittest
@@ -53,6 +54,28 @@ def request(path,method="GET",data=None,cookie=None,origin="http://localhost:300
     return result
 
 class StillTest(unittest.TestCase):
+    def test_offline_shell_serves_every_import(self):
+        worker = (server.PUBLIC / "sw.js").read_text()
+        assets = set(re.findall(r"['\"](/[^'\"]*)['\"]", worker.split("self.addEventListener", 1)[0]))
+        self.assertTrue({"/", "/index.html", "/app.js", "/styles.css"} <= assets)
+        for path in sorted(assets):
+            with self.subTest(path=path):
+                env = {}
+                setup_testing_defaults(env)
+                env["PATH_INFO"] = path
+                response = {}
+                def start(status, headers):
+                    response.update(status=status, headers=dict(headers))
+                content = b"".join(server.application(env, start))
+                self.assertEqual(response["status"], "200 OK")
+                self.assertTrue(content)
+                if path.endswith(".js"):
+                    self.assertIn("javascript", response["headers"]["Content-Type"])
+                    imports = re.findall(r"""from\s+['"]\./([^'"]+)['"]""", content.decode())
+                    self.assertTrue({"/" + name for name in imports} <= assets)
+                if path == "/":
+                    self.assertTrue(set(re.findall(r'(?:src|href)="(/[^"]+)"', content.decode())) <= assets)
+
     def test_account_isolation_encryption_conflict_logout(self):
         email="first@example.test"
         password="a very long private test password"
