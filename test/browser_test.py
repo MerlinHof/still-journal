@@ -113,6 +113,8 @@ def run(screenshots):
                 assert len(widths)==3 and max(widths)-min(widths)<=1 and sum(widths)>stages.evaluate("el=>el.clientWidth")*.94
                 page.get_by_role("heading",name="How did you feel today?").wait_for();shot("ritual")
                 page.get_by_role("button",name="Good",exact=True).click()
+                assert page.get_by_role("heading",name="What emotion stayed with you the longest today?").count() or page.get_by_role("button",name="Joy",exact=True).is_visible()
+                assert page.locator(".ritual .question h2").evaluate("el=>el===document.activeElement")
                 page.get_by_role("button",name="Joy",exact=True).click()
                 page.get_by_role("button",name="Hope",exact=True).click()
                 assert page.get_by_role("button",name="Joy",exact=True).get_attribute("aria-pressed")=="true"
@@ -167,6 +169,7 @@ def run(screenshots):
                 page.get_by_role("button",name="New tracker").click()
                 page.locator("#tracker-name").fill("Coffee");page.locator("#tracker-question").fill("Did you drink coffee?")
                 page.get_by_role("button",name="Save tracker").click()
+                page.locator(".tracker-group").filter(has=page.get_by_text("Coffee",exact=True)).locator("summary").click()
                 page.get_by_text("Coffee",exact=True).wait_for()
                 with page.expect_download() as ev:
                     page.get_by_role("button",name="Encrypted backup").click()
@@ -194,7 +197,26 @@ def run(screenshots):
                 mp.get_by_role("button",name="Sign in",exact=True).click()
                 mp.get_by_role("heading",name="Hello, Alex.",exact=True).wait_for(timeout=60000)
                 mp.get_by_text("Mood · Wonderful",exact=True).wait_for(timeout=10000)
-                mp.get_by_role("button",name="Settings",exact=True).click();mp.locator("#theme").select_option("light")
+                assert mp.locator(".nav button").count()==5
+                for extra in [".sidebar-date",".sidebar .brand-block",".sidebar-bottom"]:
+                    assert not mp.locator(extra).is_visible()
+                bar=mp.locator(".sidebar").bounding_box()
+                assert 44 <= bar["height"] <= 60 and abs(bar["y"]+bar["height"]-844)<2,bar
+                assert mp.locator("meta[name=viewport]").get_attribute("content").find("user-scalable=no")>=0
+                mp.get_by_role("button",name="Settings",exact=True).click()
+                groups=mp.locator(".tracker-group")
+                assert groups.count()>2 and mp.locator(".tracker-group[open]").count()==0
+                groups.first.locator("summary").click()
+                assert mp.locator(".tracker-group[open]").count()==1
+                mp.locator("#theme").select_option("light")
+                assert mp.locator(".tracker-group[open]").count()==1
+                mp.get_by_role("button",name="Today",exact=True).click()
+                mp.get_by_role("button",name="Settings",exact=True).click()
+                assert mp.locator(".tracker-group[open]").count()==0
+                mp.get_by_role("button",name="New tracker",exact=True).click()
+                fs=mp.locator("#tracker-name").evaluate("el=>parseFloat(getComputedStyle(el).fontSize)")
+                assert fs>=16,fs
+                mp.get_by_role("button",name="Close dialog").click()
                 mp.get_by_role("button",name="Today",exact=True).click()
                 assert mp.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 mp.get_by_role("button",name="Your year",exact=True).click()
