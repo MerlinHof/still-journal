@@ -3,14 +3,10 @@ import { t } from './i18n.js';
 import { dateKey } from './trackers.js';
 
 export const resolutionId = year => 'resolution:' + year;
-export const resolutionPoints = text => String(text ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 const title = year => t('Resolutions for {year}', {year});
 
 export function resolutionGoals(record) {
-  if (Array.isArray(record?.goals)) return record.goals.filter(g => typeof g?.title === 'string' && g.title.trim());
-  // Open existing notes without writing a migration. Keep the compatibility
-  // text on save for older clients and exports.
-  return resolutionPoints(record?.text).map(title => ({title, note:''}));
+  return (record?.goals || []).filter(g => typeof g?.title === 'string' && g.title.trim());
 }
 
 export function resolutionCue(get, now = new Date(), snoozeUntil = '', decemberDismissed = '') {
@@ -64,7 +60,7 @@ export function resolutionGoalRow(goal, index, spare = false) {
   const label = t('Goal {number}', {number:index+1});
   return `<div class="resolution-goal${spare ? ' is-spare' : ''}">
     <input id="goal-title-${index}" name="goal-title" aria-label="${attr(label)}" placeholder="${attr(t('Add a goal'))}" value="${attr(goal.title)}">
-    ${button('×', 'remove-goal', 'ghost danger', 'data-index="' + index + '"' + (spare ? ' hidden' : '') + ' aria-label="' + attr(t('Remove goal {number}', {number:index+1})) + '"')}</div>`;
+    ${button('×', 'remove-goal', 'ghost danger', 'data-index="' + index + '"' + (spare ? ' disabled' : '') + ' aria-label="' + attr(t('Remove goal {number}', {number:index+1})) + '"')}</div>`;
 }
 
 function resolutionForm(year, goals) {

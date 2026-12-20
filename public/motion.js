@@ -1,15 +1,22 @@
 const ease = 'cubic-bezier(.2,.8,.24,1)';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
-// Animate only the changed surface. Reordering, sync and multi-select never replay page entrances.
+const enteredAt = new WeakMap();
+
+// Continue an in-flight entrance if a background update replaces the view.
+// A same-tab refresh never restarts the entrance.
 export function paint(root, markup, changed) {
   const prior = root.querySelector('.progress > div')?.style.width;
   root.innerHTML = markup;
-  if (!changed) return;
-  window.scrollTo(0, 0);
+  if (changed) {
+    enteredAt.set(root, performance.now());
+    window.scrollTo(0, 0);
+  }
+  const elapsed = performance.now() - (enteredAt.get(root) ?? -Infinity);
+  if (elapsed >= 672) return;
   if (reduced.matches || !Element.prototype.animate) return;
   const progress = root.querySelector('.progress > div');
-  if (progress && prior) progress.animate([{
+  if (changed && progress && prior) progress.animate([{
     width: prior
   }, {
     width: progress.style.width
@@ -21,7 +28,7 @@ export function paint(root, markup, changed) {
   let i = 0;
   for (const item of items) {
     if (item.matches('.carpet-cards')) continue;
-    item.animate([{
+    const animation = item.animate([{
       opacity: 0,
       translate: '0 9px'
     }, {
@@ -33,6 +40,7 @@ export function paint(root, markup, changed) {
       easing: ease,
       fill: 'backwards'
     });
+    animation.currentTime = elapsed;
     if (++i === 7) break;
   }
 }

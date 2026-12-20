@@ -9,7 +9,7 @@ import { createCarpet, carpetKeydown, installCarpetReorder } from "./carpet.js";
 import { trackerName, trackerQuestion, trackerGroup, trackerOption, answerLabel } from "./tracker-language.js";
 import { Vault } from "./store.js";
 import { reflectOnDevice } from "./insights.js";
-import { defaults, dateKey, dateObj, emptyEntry } from "./trackers.js";
+import { defaults, dateKey, dateObj, emptyEntry, trackerCatalog, trackerDeletionPrefix } from "./trackers.js";
 import { esc, attr, safeColor, dateLabel, button, icon, header, wordCount, attachments, entryList } from "./components.js";
 import { questions, position, resumeIndex } from "./ritual.js";
 import { paint } from "./motion.js";
@@ -55,9 +55,7 @@ function settings() {
   };
 }
 function trackers() {
-  const stored = settings().trackers || defaults;
-  const ids = new Set(stored.map(item => item.id));
-  return [...stored, ...defaults.filter(item => !ids.has(item.id))];
+  return trackerCatalog(settings(), vault.deletedTrackers());
 }
 function active(d = date, e = entry(d)) {
   return questions(trackers(), e.answers);
@@ -365,9 +363,9 @@ function settingsView() {
   const s = settings(),
     catalog = trackers(),
     groups = [...new Set(catalog.map(t => t.group))];
-  return header(translate("Make it yours")) + `<section class="panel settings-group"><h2>${translate("Preferences")}</h2><div class="row spread" style="margin-top:15px"><label for="display-name">${translate("Your first name")}</label><input id="display-name" value="${attr(s.name || '')}" placeholder="${esc(translate("Optional"))}"></div><div class="row spread" style="margin-top:15px"><label for="theme">${translate("Appearance")}</label><select id="theme">${['auto', 'light', 'dark'].map(x => `<option value="${x}" ${s.theme === x ? 'selected' : ''}>${translate(x[0].toUpperCase() + x.slice(1))}</option>`).join('')}</select></div><div class="row spread" style="margin-top:15px"><label for="language">${translate("Language")}</label><select id="language"><option value="auto" ${(s.language ?? languagePreference()) === 'auto' ? 'selected' : ''}>${translate("Browser default")}</option>${[['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français']].map(([value, label]) => `<option value="${value}" ${(s.language ?? languagePreference()) === value ? 'selected' : ''}>${label}</option>`).join('')}</select></div></section><section class="panel settings-group"><div class="section-title"><h2>${translate("Daily trackers")}</h2>${button(translate("New tracker"), 'new-tracker', 'primary')}</div><p class="muted small">${translate("Only enabled trackers appear in the ritual. Turning one off preserves its history.")}</p>${groups.map(g => `<details class="tracker-group" data-group="${attr(g)}"><summary>${esc(trackerGroup(g))}</summary>${catalog.filter(t => t.group === g).map(t => `<div class="tracker-row"><div><strong>${esc(trackerName(t))}</strong><p>${esc(trackerQuestion(t))}${t.condition ? " " + translate("· Conditional") : ''}${t.archived ? " " + translate("· Archived") : ''}${t.hidden ? " " + translate("· Hidden plot") : ''}</p></div><div class="row"><input class="switch" type="checkbox" data-tracker-toggle="${attr(t.id)}" aria-label="${attr(translate('Enable {tracker}', {
+  return header(translate("Make it yours")) + `<section class="panel settings-group"><h2>${translate("Preferences")}</h2><div class="row spread" style="margin-top:15px"><label for="display-name">${translate("Your first name")}</label><input id="display-name" value="${attr(s.name || '')}" placeholder="${esc(translate("Optional"))}"></div><div class="row spread" style="margin-top:15px"><label for="theme">${translate("Appearance")}</label><select id="theme">${['auto', 'light', 'dark'].map(x => `<option value="${x}" ${s.theme === x ? 'selected' : ''}>${translate(x[0].toUpperCase() + x.slice(1))}</option>`).join('')}</select></div><div class="row spread" style="margin-top:15px"><label for="language">${translate("Language")}</label><select id="language"><option value="auto" ${(s.language ?? languagePreference()) === 'auto' ? 'selected' : ''}>${translate("Browser default")}</option>${[['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français']].map(([value, label]) => `<option value="${value}" ${(s.language ?? languagePreference()) === value ? 'selected' : ''}>${label}</option>`).join('')}</select></div></section><section class="panel settings-group"><div class="section-title"><h2>${translate("Daily trackers")}</h2>${button(translate("New tracker"), 'new-tracker', 'primary')}</div><p class="muted small">${translate("Only enabled trackers appear in the ritual. Turning one off preserves its history.")}</p>${groups.map(g => `<details class="tracker-group" data-group="${attr(g)}"><summary>${esc(trackerGroup(g))}</summary>${catalog.filter(t => t.group === g).map(t => `<div class="tracker-row"><div><strong>${esc(trackerName(t))}</strong><p>${esc(trackerQuestion(t))}${t.condition ? " " + translate("· Conditional") : ''}${t.hidden ? " " + translate("· Hidden plot") : ''}</p></div><div class="row"><input class="switch" type="checkbox" data-tracker-toggle="${attr(t.id)}" aria-label="${attr(translate('Enable {tracker}', {
     tracker: trackerName(t)
-  }))}" ${t.active && !t.archived ? 'checked' : ''}>${button(translate("Edit"), 'edit-tracker', 'ghost', 'data-id="' + attr(t.id) + '"')}</div></div>`).join('')}</details>`).join('')}</section><section class="panel settings-group"><h2>${translate("Daily ritual reminder")}</h2><p class="muted small">${translate("An optional quiet reminder in your own calendar. No streaks or missed-day notifications.")}</p><div class="row" style="margin-top:12px"><input type="time" id="reminder-time" value="21:00" aria-label="${esc(translate("Reminder time"))}">${button(translate("Add daily calendar reminder"), 'reminder')}</div></section><section class="panel settings-group"><h2>${translate("Account & privacy")}</h2><p class="muted" style="margin:10px 0">${esc(vault.user.email)} · ${esc(t(status))}</p><label class="row spread privacy-setting"><span><strong>${t("Lock on every reload")}</strong><small>${t("Require your password each time Still opens or reloads, on every device.")}</small></span><input id="lock-on-reload" class="switch" type="checkbox" ${s.lockOnReload === true ? 'checked' : ''}></label><div class="row">${button(translate("Sync now"), 'sync')}${button(translate("Review conflicts"), 'conflicts')}${vault.recoveredDrafts().length ? button(translate("Recovered drafts"), 'recovered-drafts') : ''}${button(translate("Encrypted backup"), 'export-encrypted')}${button(translate("Restore backup"), 'import-backup')}${button(translate("Export JSON"), 'export-json')}${button(translate("Export Markdown"), 'export-md')}${button(translate("Print / PDF"), 'print')}${button(translate("Lock / reauthenticate"), 'lock') + button(translate("Sign out"), 'logout', 'danger')}</div><input id="backup-input" type="file" accept="application/json,.json" hidden><p class="muted small" style="margin-top:12px">${translate("Your encrypted offline vault is saved on this browser. Signing out locks that encrypted copy. The encrypted backup is password-protected. JSON, Markdown and printed copies are not. Only your password unlocks journal contents. The server stores ciphertext, not journal keys.")}</p></section><section class="panel settings-group about-still"><div class="about-mark">${icon('sprig')}</div><div><h2>${translate("About Still")}</h2><p><strong>Still 2.3.3</strong> · <time datetime="2026-12">${translate("December 2026")}</time></p><p class="muted small">${translate("Created by GPT-6.2 Sol under the supervision of Merlin Hof.")}</p><a class="about-link" href="https://github.com/MerlinHof/still-journal" target="_blank" rel="noopener noreferrer">${t("Still on GitHub")}</a></div></section>`;
+  }))}" ${t.active ? 'checked' : ''}>${button(translate("Edit"), 'edit-tracker', 'ghost', 'data-id="' + attr(t.id) + '"')}</div></div>`).join('')}</details>`).join('')}</section><section class="panel settings-group"><h2>${translate("Daily ritual reminder")}</h2><p class="muted small">${translate("An optional quiet reminder in your own calendar. No streaks or missed-day notifications.")}</p><div class="row" style="margin-top:12px"><input type="time" id="reminder-time" value="21:00" aria-label="${esc(translate("Reminder time"))}">${button(translate("Add daily calendar reminder"), 'reminder')}</div></section><section class="panel settings-group"><h2>${translate("Account & privacy")}</h2><p class="muted" style="margin:10px 0">${esc(vault.user.email)} · ${esc(t(status))}</p><label class="row spread privacy-setting"><span><strong>${t("Lock on every reload")}</strong><small>${t("Require your password each time Still opens or reloads, on every device.")}</small></span><input id="lock-on-reload" class="switch" type="checkbox" ${s.lockOnReload === true ? 'checked' : ''}></label><div class="row">${button(translate("Sync now"), 'sync')}${button(translate("Review conflicts"), 'conflicts')}${vault.recoveredDrafts().length ? button(translate("Recovered drafts"), 'recovered-drafts') : ''}${button(translate("Encrypted backup"), 'export-encrypted')}${button(translate("Restore backup"), 'import-backup')}${button(translate("Export JSON"), 'export-json')}${button(translate("Export Markdown"), 'export-md')}${button(translate("Print / PDF"), 'print')}${button(translate("Lock / reauthenticate"), 'lock') + button(translate("Sign out"), 'logout', 'danger')}</div><input id="backup-input" type="file" accept="application/json,.json" hidden><p class="muted small" style="margin-top:12px">${translate("Your encrypted offline vault is saved on this browser. Signing out locks that encrypted copy. The encrypted backup is password-protected. JSON, Markdown and printed copies are not. Only your password unlocks journal contents. The server stores ciphertext, not journal keys.")}</p></section><section class="panel settings-group about-still"><div class="about-mark">${icon('sprig')}</div><div><h2>${translate("About Still")}</h2><p><strong>Still 2.3.4</strong> · <time datetime="2026-12">${translate("December 2026")}</time></p><p class="muted small">${translate("Created by GPT-6.2 Sol under the supervision of Merlin Hof.")}</p><a class="about-link" href="https://github.com/MerlinHof/still-journal" target="_blank" rel="noopener noreferrer">${t("Still on GitHub")}</a></div></section>`;
 }
 let renderedRoute = '';
 setLanguage(languagePreference(), {
@@ -433,9 +431,39 @@ function trackerForm(t) {
   };
   trackerDialog();
 }
+function confirmDeleteTracker(id) {
+  const tracker = trackers().find(t => t.id === id);
+  if (!tracker) return;
+  const owner = vault;
+  const dependent = trackers().some(t => t.condition?.tracker === id);
+  showModal(t('Delete {tracker}?', {tracker:trackerName(tracker)}), `<form id="delete-tracker-form" class="stack">
+    <p>${esc(t('This permanently deletes this tracker, its past answers and notes, and its carpet plot. To keep the history, turn off the tracker instead.'))}</p>
+    ${dependent ? '<p>' + esc(t('Questions that depend on this tracker will be turned off. Their history will stay.')) + '</p>' : ''}
+    <p class="muted small">${esc(t('Backups you already saved are not changed.'))}</p>
+    <div class="row"><button type="button" class="button" data-action="close-modal" autofocus>${t('Cancel')}</button><button type="submit" class="button danger">${t('Delete permanently')}</button></div>
+    <p class="error" role="alert"></p></form>`);
+  const form = $('#delete-tracker-form');
+  form.querySelector('[autofocus]').focus();
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (vault !== owner) return;
+    const submit = form.querySelector('[type=submit]');
+    submit.disabled = true;
+    try {
+      await owner.deleteTracker(id, settings());
+      if (vault !== owner) return;
+      modal.close();
+      render();
+      toast(t('Tracker deleted'));
+    } catch (error) {
+      submit.disabled = false;
+      form.querySelector('.error').textContent = t('Device storage failed — keep this tab open');
+    }
+  };
+}
 function trackerDialog() {
   const t = editingTracker;
-  showModal(t.name ? translate("Edit tracker") : translate("New tracker"), `<form id="tracker-form"><div class="field"><label for="tracker-name">${translate("Name")}</label><input id="tracker-name" name="name" required value="${attr(t.name)}"></div><div class="field"><label for="tracker-question">${translate("Daily question")}</label><input id="tracker-question" name="question" required value="${attr(t.question)}"></div><div class="field"><label for="tracker-group">${translate("Category")}</label><input id="tracker-group" name="group" required value="${attr(t.group)}"></div><div class="field"><label for="tracker-type">${translate("Answer type")}</label><select id="tracker-type" name="type">${['choice', 'multi', 'number', 'duration'].map(x => `<option value="${x}" ${t.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div id="options-edit" ${!['choice', 'multi'].includes(t.type) ? 'hidden' : ''}><label>${translate("Answer options")}</label><div class="options-editor">${t.options.map((o, i) => `<div class="option-editor"><input type="color" aria-label="Option ${i + 1} colour" value="${safeColor(o.color)}" data-color-index="${i}"><input type="text" aria-label="Option ${i + 1} label" data-label-index="${i}" value="${attr(o.label)}" ${['choice', 'multi'].includes(t.type) ? 'required' : ''}>${button('−', 'remove-option', 'ghost', 'data-index="' + i + '"')}</div>`).join('')}</div>${button(translate("+ Add option"), 'add-option', 'ghost')}</div><div class="field"><label for="condition-parent">${translate("Ask only after another answer (optional)")}</label><select id="condition-parent" name="conditionParent"><option value="">${translate("Always ask")}</option>${trackers().filter(x => x.id !== t.id && x.type === 'choice' && !x.condition).map(x => `<option value="${attr(x.id)}" ${t.condition?.tracker === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>${t.condition?.tracker ? `<div class="condition-options">${(trackers().find(x => x.id === t.condition.tracker)?.options || []).map(o => `<label><input type="checkbox" name="conditionValue" value="${attr(o.label)}" ${t.condition.values?.includes(o.label) ? 'checked' : ''}> ${esc(o.label)}</label>`).join('')}</div>` : ''}</div><label><input type="checkbox" name="hidden" ${t.hidden ? 'checked' : ''}> ${translate("Hide carpet plot")}</label><label><input type="checkbox" name="archived" ${t.archived ? 'checked' : ''}> ${translate("Archive tracker")}</label><button class="button primary" type="submit">${translate("Save tracker")}</button></form>`);
+  showModal(t.name ? translate("Edit tracker") : translate("New tracker"), `<form id="tracker-form"><div class="field"><label for="tracker-name">${translate("Name")}</label><input id="tracker-name" name="name" required value="${attr(t.name)}"></div><div class="field"><label for="tracker-question">${translate("Daily question")}</label><input id="tracker-question" name="question" required value="${attr(t.question)}"></div><div class="field"><label for="tracker-group">${translate("Category")}</label><input id="tracker-group" name="group" required value="${attr(t.group)}"></div><div class="field"><label for="tracker-type">${translate("Answer type")}</label><select id="tracker-type" name="type">${['choice', 'multi', 'number', 'duration'].map(x => `<option value="${x}" ${t.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div id="options-edit" ${!['choice', 'multi'].includes(t.type) ? 'hidden' : ''}><label>${translate("Answer options")}</label><div class="options-editor">${t.options.map((o, i) => `<div class="option-editor"><input type="color" aria-label="Option ${i + 1} colour" value="${safeColor(o.color)}" data-color-index="${i}"><input type="text" aria-label="Option ${i + 1} label" data-label-index="${i}" value="${attr(o.label)}" ${['choice', 'multi'].includes(t.type) ? 'required' : ''}>${button('−', 'remove-option', 'ghost', 'data-index="' + i + '"')}</div>`).join('')}</div>${button(translate("+ Add option"), 'add-option', 'ghost')}</div><div class="field"><label for="condition-parent">${translate("Ask only after another answer (optional)")}</label><select id="condition-parent" name="conditionParent"><option value="">${translate("Always ask")}</option>${trackers().filter(x => x.id !== t.id && x.type === 'choice' && !x.condition).map(x => `<option value="${attr(x.id)}" ${t.condition?.tracker === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>${t.condition?.tracker ? `<div class="condition-options">${(trackers().find(x => x.id === t.condition.tracker)?.options || []).map(o => `<label><input type="checkbox" name="conditionValue" value="${attr(o.label)}" ${t.condition.values?.includes(o.label) ? 'checked' : ''}> ${esc(o.label)}</label>`).join('')}</div>` : ''}</div><label><input type="checkbox" name="hidden" ${t.hidden ? 'checked' : ''}> ${translate("Hide carpet plot")}</label><div class="row spread">${trackers().some(x => x.id === t.id) ? button(translate("Delete tracker"), 'delete-tracker', 'ghost danger', 'data-id="' + attr(t.id) + '"') : ''}<button class="button primary" type="submit">${translate("Save tracker")}</button></div></form>`);
   $('#tracker-form').onsubmit = e => {
     e.preventDefault();
     captureTracker();
@@ -452,7 +480,6 @@ function trackerDialog() {
       toast(translate("Use at least two unique options."));
       return;
     }
-    if (t.archived) t.active = false;
     const old = trackers(),
       i = old.findIndex(x => x.id === t.id),
       next = structuredClone(old);
@@ -486,7 +513,6 @@ function captureTracker() {
     values: [...f.querySelectorAll('[name=conditionValue]:checked')].map(x => x.value)
   } : null;
   editingTracker.hidden = f.elements.hidden.checked;
-  editingTracker.archived = f.elements.archived.checked;
   f.querySelectorAll('[data-label-index]').forEach(x => editingTracker.options[Number(x.dataset.labelIndex)].label = x.value);
   f.querySelectorAll('[data-color-index]').forEach(x => editingTracker.options[Number(x.dataset.colorIndex)].color = x.value);
 }
@@ -497,14 +523,16 @@ async function restoreBackup(file) {
     const parsed = JSON.parse(await file.text()),
       records = await vault.importEncrypted(parsed);
     if (!records || typeof records !== 'object' || Array.isArray(records)) throw Error(translate("Invalid backup."));
-    const entries = Object.entries(records).filter(([id, r]) => /^(entry:\d{4}-\d{2}-\d{2}|month:\d{4}-\d{2}|settings|resolution:\d{4}|chapter:[a-z0-9-]+|letter:[a-z0-9-]+)$/i.test(id) && r?.data && typeof r.data === 'object' && !vault.get(id));
+    const entries = Object.entries(records).filter(([id, r]) => /^(entry:\d{4}-\d{2}-\d{2}|month:\d{4}-\d{2}|settings|resolution:\d{4}|tracker-deletion:[a-z0-9-]+|chapter:[a-z0-9-]+|letter:[a-z0-9-]+)$/i.test(id) && r?.data && typeof r.data === 'object' && !vault.get(id));
     showModal(translate("Restore encrypted backup"), '<p>' + translate(entries.length === 1 ? 'Restore one missing record. Existing records will not be overwritten.' : 'Restore {count} missing records. Existing records will not be overwritten.', {
       count: entries.length
     }) + '</p><div class="row">' + button(translate("Restore missing records"), 'confirm-restore', 'primary') + '</div>');
     const owner = vault;
     modal.querySelector('[data-action=confirm-restore]').onclick = () => {
       if (vault !== owner) return;
-      for (const [id, r] of entries) vault.set(id, r.data);
+      for (const [id, r] of entries.filter(([id]) => id.startsWith(trackerDeletionPrefix))) vault.set(id, r.data);
+      vault.purgeDeletedTrackers();
+      for (const [id, r] of entries.filter(([id]) => !id.startsWith(trackerDeletionPrefix))) vault.set(id, r.data);
       modal.close();
       render();
       toast(translate("Backup restored locally; syncing encrypted records."));
@@ -598,7 +626,7 @@ function updateGoalFields(focusIndex) {
 function autosaveGoals(editor) {
   const owner = vault, id = resolutionId(editor.year);
   const goals = editor.goals.filter(g => g.title.trim());
-  const saved = {...editor.original, goals, text:goals.map(g => g.title.trim()).join('\n')};
+  const saved = {goals};
   if (editor.pending && JSON.stringify(saved) === editor.last) return editor.pending;
   if (!editor.pending && !editor.error && JSON.stringify(goals) === JSON.stringify(resolutionGoals(editor.original))) return Promise.resolve(true);
   editor.last = JSON.stringify(saved);
@@ -928,6 +956,9 @@ document.addEventListener('click', async ev => {
       case 'edit-tracker':
         trackerForm(trackers().find(t => t.id === b.dataset.id));
         break;
+      case 'delete-tracker':
+        confirmDeleteTracker(b.dataset.id);
+        break;
       case 'add-option':
         captureTracker();
         editingTracker.options.push({
@@ -1155,7 +1186,7 @@ document.addEventListener('input', ev => {
       // Append without rebuilding the active input, preserving caret and IME.
       const row = x.closest('.resolution-goal');
       row.classList.remove('is-spare');
-      row.querySelector('[data-action="remove-goal"]').hidden = false;
+      row.querySelector('[data-action="remove-goal"]').disabled = false;
       goals.push(blankGoal());
       $('#resolution-goal-fields').insertAdjacentHTML('beforeend', resolutionGoalRow(goals.at(-1), goals.length - 1, true));
     }
@@ -1224,14 +1255,12 @@ document.addEventListener('change', async ev => {
   } else if (x.dataset.trackerToggle) {
     const ts = trackers().map(t => t.id === x.dataset.trackerToggle ? {
       ...t,
-      active: x.checked,
-      archived: x.checked ? false : t.archived
+      active: x.checked
     } : t);
     setSettings({
       trackers: ts
     });
-    render();
-    [...root.querySelectorAll('[data-tracker-toggle]')].find(item => item.dataset.trackerToggle === x.dataset.trackerToggle)?.focus({preventScroll:true});
+
   } else if (x.id === 'tracker-type' || x.id === 'condition-parent') {
     captureTracker();
     trackerDialog();

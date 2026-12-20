@@ -1,7 +1,6 @@
 // Stable tracker IDs allow a saved position to survive changes to the question list.
-const addedLater = new Set(['music', 'conversation', 'argument', 'kind']);
 export function questions(trackers, answers = {}) {
-  const enabled = trackers.filter(t => t.active && !t.archived);
+  const enabled = trackers.filter(t => t.active);
   const children = new Map();
   for (const item of enabled) {
     if (!item.condition) continue;
@@ -33,8 +32,5 @@ export function resumeIndex(entry, list) {
   if (id === '$close') return list.length + 1;
   const index = list.findIndex(t => t.id === id);
   if (index >= 0) return index;
-  if (id) return Math.min(cursor, list.length);
-  const legacy = list.filter(t => !addedLater.has(t.id));
-  if (cursor >= legacy.length) return list.length + Number(cursor > legacy.length + 1);
-  return Math.max(0, list.findIndex(t => t.id === legacy[cursor]?.id));
+  return Math.min(cursor, list.length);
 }

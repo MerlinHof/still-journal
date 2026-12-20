@@ -1,3 +1,4 @@
+import { forgetTrackers, trackerDeletionPrefix } from './trackers.js';
 /* Password-derived end-to-end cryptography. No raw password or journal key is
    sent to the server. Separate HKDF domains isolate authentication, local cache,
    record encryption and opaque record identifiers. */
@@ -71,13 +72,13 @@ export class Vault{
  async unseal(row){const plain=await decrypt(this.keys.journal,row.envelope,this.aad(row.id,row.revision));if(typeof plain.id!=='string'||await this.opaqueId(plain.id)!==row.id||!plain.data||typeof plain.data!=='object')throw Error('Encrypted record integrity check failed');return {id:plain.id,revision:row.revision,data:plain.data}}
  async loadLocal(email){
  const v=await read(email);if(!v)return null;
- if(v.version!==2)return decrypt(this.keys.device,v,'still-device-v1:'+email);
+ if(v.version!==2)throw Error('Unsupported device vault format');
  const meta=await decrypt(this.keys.device,v.envelope,'still-device-v2:'+email),items=await readMany(meta.index.map(x=>email+'\0'+x.opaque)),records=blank();
  for(let i=0;i<items.length;i++){const {id,opaque}=meta.index[i];if(!items[i])throw Error('Local encrypted record is missing');records[id]=await decrypt(this.keys.device,items[i],'still-cache-v2:'+email+':'+opaque);this.opaqueCache.set(id,opaque);this.persisted.set(id,{ref:records[id],revision:records[id].revision})}
  return {...meta,records}
  }
  hydrate(local){
-  this.records=recordMap(local?.records);this.pending=recordMap(local?.pending);this.conflicts=recordMap(local?.conflicts)
+  this.records=recordMap(local?.records);this.pending=recordMap(local?.pending);this.conflicts=recordMap(local?.conflicts);this.purgeDeletedTrackers()
  }
  async open(email,password,kind){
   email=email.trim().toLowerCase();
@@ -138,8 +139,44 @@ export class Vault{
  async exportEncrypted(){return {format:'still-encrypted-backup-v1',email:this.user.email,envelope:await encrypt(this.keys.journal,{records:this.records,conflicts:this.conflicts},'still-backup-v1:'+this.user.email)}}
  async importEncrypted(backup){if(backup.format!=='still-encrypted-backup-v1'||backup.email!==this.user.email)throw Error('This backup belongs to a different account.');const data=await decrypt(this.keys.journal,backup.envelope,'still-backup-v1:'+this.user.email);return data.records}
 
+ deletedTrackers(){return new Set(Object.keys(this.records).filter(id=>id.startsWith(trackerDeletionPrefix)).map(id=>id.slice(trackerDeletionPrefix.length)))}
+ purgeDeletedTrackers(){
+  const deleted=this.deletedTrackers();if(!deleted.size)return false;
+  let changed=false;
+  for(const [id,r] of Object.entries(this.records)){
+   const data=forgetTrackers(id,r.data,deleted);
+   if(data!==r.data){this.records[id]={...r,data};this.pending[id]=true;changed=true}
+  }
+  for(const [id,c] of Object.entries(this.conflicts)){
+   const local=forgetTrackers(id,c.local,deleted),remote=forgetTrackers(id,c.remote,deleted);
+   if(local!==c.local||remote!==c.remote){
+    // If deletion was the only difference, publish the cleaned branch.
+    if(!c.rollback&&remote&&JSON.stringify(local)===JSON.stringify(remote)){
+     this.records[id]={revision:c.revision,data:local};this.pending[id]=true;delete this.conflicts[id];
+    }else this.conflicts[id]={...c,local,remote};
+    changed=true;
+   }
+  }
+  return changed;
+ }
+ deleteTracker(id,settings){
+  if(this.closed||this.closing)throw Error('The journal is locked.');
+  // Stage all changes before one encrypted IndexedDB transaction.
+  const key=trackerDeletionPrefix+id;
+  if(!this.records[key]){this.records[key]={revision:0,data:{deleted:true}};this.pending[key]=true}
+  if(!this.records.settings)this.records.settings={revision:0,data:structuredClone(settings)};
+  // Materialize defaults so dependent built-in questions are disabled too.
+  if(!this.records.settings.data.trackers){
+   const current=this.records.settings;
+   this.records.settings={...current,data:{...current.data,trackers:structuredClone(settings.trackers)}};
+   this.pending.settings=true;
+  }
+  this.purgeDeletedTrackers();
+  return this.persistEdit();
+ }
  get(id){return this.records[id]?.data}
- set(id,data){if(this.closed||this.closing)throw Error('The journal is locked.');const r=this.records[id]||{revision:0};this.records[id]={revision:r.revision,data:structuredClone(data)};this.pending[id]=true;if(this.conflicts[id])this.conflicts[id].local=structuredClone(data);if(id==='settings'&&this.requiresPassword())sessionStorage.removeItem(unlockKey);this.onStatus('Saving on device…');const saved=this.persist();saved.then(()=>{if(this.closed||this.closing)return;this.onStatus(this.online?'Saved on device · syncing':'Saved on device · offline');clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),500)}).catch(()=>this.onStatus('Device storage failed — keep this tab open'));return saved}
+ set(id,data){if(this.closed||this.closing)throw Error('The journal is locked.');data=forgetTrackers(id,data,this.deletedTrackers());const r=this.records[id]||{revision:0};this.records[id]={revision:r.revision,data:structuredClone(data)};this.pending[id]=true;if(this.conflicts[id])this.conflicts[id].local=structuredClone(data);if(id==='settings'&&this.requiresPassword())sessionStorage.removeItem(unlockKey);return this.persistEdit()}
+ persistEdit(){this.onStatus('Saving on device…');const saved=this.persist();saved.then(()=>{if(this.closed||this.closing)return;this.onStatus(this.online?'Saved on device · syncing':'Saved on device · offline');clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),500)}).catch(()=>this.onStatus('Device storage failed — keep this tab open'));return saved}
  sync(){if(this.closed||!this.user)return Promise.resolve();if(this.activeSync)return this.activeSync;this.activeSync=this.runSync().finally(()=>{this.activeSync=null});return this.activeSync}
  async runSync(){this.busy=true;let refreshed=false;try{
  await this.persistChain;
@@ -161,7 +198,14 @@ export class Vault{
   if(r.revision>0&&!remoteIds.has(await this.opaqueId(id)))
    this.conflicts[id]={remote:null,revision:0,local:r.data,rollback:true};
  }
- for(const id of Object.keys(this.pending)){if(this.conflicts[id])continue;const r=this.records[id],data=structuredClone(r.data);try{const result=await api('records','PUT',await this.seal(id,data,r.revision),this.user.id);const current=this.records[id];this.records[id]={...current,revision:result.revision};if(current===r)delete this.pending[id]}catch(e){if(e.status===409){const remote=e.body.envelope?await this.unseal(e.body):{data:null,revision:0};this.conflicts[id]={remote:remote.data,local:this.records[id].data,revision:remote.revision};continue}throw e}}
+ refreshed=this.purgeDeletedTrackers()||refreshed;
+ const ordered=Object.keys(this.pending).sort((a,b)=>Number(b.startsWith(trackerDeletionPrefix))-Number(a.startsWith(trackerDeletionPrefix)));
+ for(const id of ordered){if(this.conflicts[id])continue;const r=this.records[id],data=structuredClone(r.data);try{const result=await api('records','PUT',await this.seal(id,data,r.revision),this.user.id);const current=this.records[id];this.records[id]={...current,revision:result.revision};if(current===r)delete this.pending[id]}catch(e){if(e.status===409){const remote=e.body.envelope?await this.unseal(e.body):{data:null,revision:0};
+ if(id.startsWith(trackerDeletionPrefix)&&remote.data?.deleted===true){
+  this.records[id]={revision:remote.revision,data:{deleted:true}};delete this.pending[id];continue;
+ }
+ this.conflicts[id]={remote:remote.data,local:this.records[id].data,revision:remote.revision};continue}throw e}}
+ refreshed=this.purgeDeletedTrackers()||refreshed;
  if(this.requiresPassword())sessionStorage.removeItem(unlockKey);
  await this.persist();this.onStatus(Object.keys(this.conflicts).length?'Review sync conflicts':Object.keys(this.pending).length?'Saved on device · syncing':'Synced privately');if(refreshed)this.onUpdate();
  }catch(e){this.online=false;this.onStatus(e.status===401?'Session expired · sign in again':e.offline?'Saved on device · offline':'Sync error · local draft kept');try{await this.persist()}catch{this.onStatus('Device storage failed — keep this tab open')}}finally{this.busy=false;if(!this.closed&&!this.closing&&this.online&&Object.keys(this.pending).some(id=>!this.conflicts[id])){clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),500)}}}
@@ -175,6 +219,8 @@ export class Vault{
  if(choice==='remote'&&!c.remote)delete this.records[id];else this.records[id]={revision:c.revision,data:choice==='remote'?c.remote:c.local};
  delete this.conflicts[id];
  if(choice==='remote')delete this.pending[id];else this.pending[id]=true;
+ if(choice==='remote'&&this.deletedTrackers().size&&this.records[id]&&['entry:','settings','recovery:'].some(prefix=>id.startsWith(prefix)))this.pending[id]=true;
+ this.purgeDeletedTrackers();
  this.persist().then(()=>this.sync()).catch(()=>this.onStatus('Device storage failed — keep this tab open'));this.onUpdate()
  }
  keepDraft(recordId,record){

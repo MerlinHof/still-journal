@@ -70,3 +70,40 @@ export const dateObj=s=>new Date(s+'T12:00:00');
 export const dateLabel=s=>dateObj(s).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
 export const promptFor=(s,offset=0)=>prompts[((Math.floor(dateObj(s).getTime()/86400000)+offset)%prompts.length+prompts.length)%prompts.length];
 export const emptyEntry=()=>({answers:{},notes:{},cursor:0,promptIndex:0,reflection:'',text:'',memory:'',grateful:'',intention:'',attachments:[],completed:false,updatedAt:Date.now()});
+
+// Separate encrypted markers prevent built-in defaults and stale edits from
+// recreating deleted trackers, without retaining their names or answers.
+export const trackerDeletionPrefix = 'tracker-deletion:';
+export function trackerCatalog(settings, deleted) {
+ const stored = settings?.trackers || defaults, present = new Set(stored.map(t => t.id));
+ return [...stored, ...defaults.filter(t => !present.has(t.id))]
+   .filter(t => !deleted.has(t.id))
+   .map(t => t.condition && deleted.has(t.condition.tracker) ? {...t,active:false,condition:null} : t);
+}
+
+export function forgetTrackers(key, data, deleted) {
+ if (!deleted.size || !data || typeof data !== 'object') return data;
+ if (key === 'settings') {
+   const trackers = data.trackers?.filter(t => !deleted.has(t.id))
+     .map(t => t.condition && deleted.has(t.condition.tracker) ? {...t,active:false,condition:null} : t);
+   const plotOrder = data.plotOrder?.filter(id => !deleted.has(id));
+   const hidden = data.hidden?.filter(id => !deleted.has(id));
+   if (trackers?.length !== data.trackers?.length || trackers?.some((t,i) => t !== data.trackers[i]) ||
+       plotOrder?.length !== data.plotOrder?.length || hidden?.length !== data.hidden?.length) {
+     return {...data,...(trackers && {trackers}),...(plotOrder && {plotOrder}),...(hidden && {hidden})};
+   }
+ } else if (key.startsWith('entry:')) {
+   const patch = {};
+   for (const field of ['answers','notes']) {
+     if (data[field] && Object.keys(data[field]).some(id => deleted.has(id))) {
+       patch[field] = Object.fromEntries(Object.entries(data[field]).filter(([id]) => !deleted.has(id)));
+     }
+   }
+   if (deleted.has(data.ritualPosition)) patch.ritualPosition = null;
+   if (Object.keys(patch).length) return {...data,...patch};
+ } else if (key.startsWith('recovery:')) {
+   const record = forgetTrackers(data.recordId || '', data.record, deleted);
+   if (record !== data.record) return {...data,record};
+ }
+ return data;
+}

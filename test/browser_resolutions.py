@@ -65,6 +65,8 @@ def run():
                     a.locator("#goal-title-0").fill("Take a long walk")
                     expect(a.locator("#resolution-form textarea")).to_have_count(0)
                     expect(a.locator("#goal-title-1")).to_have_value("")
+                    expect(a.get_by_role("button", name="Remove goal 2")).to_be_disabled()
+                    expect(a.get_by_role("button", name="Remove goal 2")).to_be_visible()
                     with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
                         a.locator("#goal-title-1").fill("Leave space for music")
                         a.get_by_role("button",name="Today",exact=True).click()
@@ -136,7 +138,7 @@ def run():
                     assert b.get_by_role("dialog").bounding_box()["width"] <= 390
                     b.keyboard.press("Escape")
                     a.get_by_role("button",name="Settings",exact=True).click()
-                    expect(a.get_by_text("Still 2.3.3", exact=True)).to_be_visible()
+                    expect(a.get_by_text("Still 2.3.4", exact=True)).to_be_visible()
                     expect(a.get_by_role("link",name="Still on GitHub")).to_have_attribute("href","https://github.com/MerlinHof/still-journal")
                     with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
                         a.locator("#lock-on-reload").check()
@@ -155,6 +157,62 @@ def run():
                         b.locator("#lock-on-reload").uncheck()
                     b.reload()
                     expect(b.get_by_role("heading",name="Hello, Winter.")).to_be_visible(timeout=12000)
+                    assert b.locator(".sidebar").evaluate("el => getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().left === 0")
+                    # A second device gets a synced answer before the tracker is deleted.
+                    a.reload()
+                    sign_in(a)
+                    assert a.locator(".sidebar").evaluate("el => parseFloat(getComputedStyle(el).borderRadius) > 0 && el.getBoundingClientRect().left >= 12")
+                    assert a.evaluate("""() => {
+                      document.querySelector('[data-route=settings]').click();
+                      document.querySelector('[data-route=today]').click();
+                      const slide = () => document.querySelector('.today-cover').getAnimations().find(a => a.effect.getTiming().duration === 420);
+                      const first = slide();
+                      if (!first) return false;
+                      // A same-tab render during the transition must not erase the slide.
+                      document.querySelector('[data-route=today]').click();
+                      return !!slide();
+                    }""")
+                    a.locator('[data-action=begin]').click()
+                    expect(a.locator('.question h2')).to_be_visible()
+                    with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
+                        a.locator('.option').first.click()
+                        a.locator('[data-action=leave-ritual]').click()
+                    b.reload()
+                    expect(b.get_by_role("heading",name="Hello, Winter.")).to_be_visible(timeout=12000)
+                    a.get_by_role("button",name="Settings",exact=True).click()
+                    toggle = a.locator('[data-tracker-toggle=mood]')
+                    toggle.locator('xpath=ancestor::details').evaluate("(el) => el.open = true")
+                    toggle.uncheck()
+                    a.get_by_role("button",name="Your year",exact=True).click()
+                    expect(a.get_by_role("heading",name="Mood",exact=True)).to_be_visible()
+                    a.get_by_role("button",name="Settings",exact=True).click()
+                    toggle.locator('xpath=ancestor::details').evaluate("(el) => el.open = true")
+                    edit = a.locator('[data-action=edit-tracker][data-id=mood]')
+                    edit.click()
+                    expect(a.locator('[name=archived]')).to_have_count(0)
+                    a.get_by_role("button",name="Delete tracker",exact=True).click()
+                    expect(a.get_by_role("button",name="Cancel",exact=True)).to_be_focused()
+                    a.get_by_role("button",name="Cancel",exact=True).click()
+                    expect(toggle).to_have_count(1)
+                    edit.click()
+                    a.get_by_role("button",name="Delete tracker",exact=True).click()
+                    a.get_by_role("button",name="Delete permanently",exact=True).click()
+                    expect(toggle).to_have_count(0)
+                    a.get_by_role("button",name="Sync now",exact=True).last.click()
+                    expect(a.locator(".sidebar .sync")).to_have_text("Synced privately", timeout=15000)
+                    b.reload()
+                    expect(b.get_by_role("heading",name="Hello, Winter.")).to_be_visible(timeout=12000)
+                    b.get_by_role("button",name="Your year",exact=True).click()
+                    expect(b.get_by_role("heading",name="Mood",exact=True)).to_have_count(0)
+                    b.get_by_role("button",name="Settings",exact=True).click()
+                    expect(b.locator('[data-tracker-toggle=mood]')).to_have_count(0)
+                    with b.expect_download() as downloaded:
+                        b.get_by_role("button",name="Export JSON",exact=True).click()
+                    snapshot = downloaded.value.path().read_text()
+                    import json
+                    journal = json.loads(snapshot)
+                    entries = [r["data"] for k,r in journal["records"].items() if k.startswith("entry:")]
+                    assert entries and all("mood" not in e.get("answers", {}) for e in entries)
                     assert not errors, errors
                     print("PASS: desktop/mobile resolutions, synced content, January reminder and cross-device reload lock.")
             finally:

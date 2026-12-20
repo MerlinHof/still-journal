@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolutionCue, resolutionArchive, resolutionNote, resolutionPoints, resolutionGoals } from '../public/resolutions.js';
+import { resolutionCue, resolutionArchive, resolutionNote, resolutionGoals } from '../public/resolutions.js';
 import { defaults } from '../public/trackers.js';
 import { plotOptions } from '../public/carpet-palette.js';
 const records = {
-  'resolution:2026': {data:{text:'Take walks\n\n Leave space for music '}},
-  'resolution:2027': {data:{text:'<script>Stay curious</script>'}}
+  'resolution:2026': {data:{goals:[{title:'Take walks'},{title:'Leave space for music'}]}},
+  'resolution:2027': {data:{goals:[{title:'<script>Stay curious</script>'}]}}
 };
 const clock = (month, day, y=2026) => new Date(y, month - 1, day, 12);
 const get = id => records[id]?.data;
@@ -21,15 +21,14 @@ test('reminders rotate through current-year notes on two days each week, never p
   assert.equal(first.year, 2026);
   assert.notEqual(first.text, second.text);
   assert.equal(resolutionCue(get, clock(11, 3)), null);
-  assert.equal(resolutionCue(get, clock(1, 4, 2027)).text, records['resolution:2027'].data.text);
+  assert.equal(resolutionCue(get, clock(1, 4, 2027)).text, records['resolution:2027'].data.goals[0].title);
 });
 test('archive preserves prior years, ignores cleared notes and escapes user text', () => {
-  const archive = resolutionArchive({...records,'resolution:2025':{data:{text:''}}}, clock(12, 5));
+  const archive = resolutionArchive({...records,'resolution:2025':{data:{goals:[]}}}, clock(12, 5));
   assert.match(archive,/Resolutions for 2026/);
   assert.doesNotMatch(archive,/Resolutions for 2025|<script>/);
   assert.match(archive,/&lt;script&gt;/);
   assert.doesNotMatch(resolutionNote(resolutionCue(get,clock(1,4,2027))), /<script>/);
-  assert.deepEqual(resolutionPoints('  write  \r\n\r\n read'), ['write','read']);
 });
 test('categorical defaults are recolored only for plots, preserving ordered and edited palettes', () => {
   const reason = defaults.find(t => t.id === 'cry-reason');
@@ -44,10 +43,7 @@ test('categorical defaults are recolored only for plots, preserving ordered and 
   assert.equal(plotOptions(custom), custom.options);
 });
 
-test('legacy notes open as individual goals; goals are searchable and escaped, old notes stay in the record', () => {
-  assert.deepEqual(resolutionGoals(records['resolution:2026'].data), [
-    {title:'Take walks',note:''},{title:'Leave space for music',note:''}
-  ]);
+test('goals are searchable and escaped, and saved notes stay in the record', () => {
   const structured = {'resolution:2026':{data:{goals:[{title:'<Morning> walk',note:'retained private note'}]}}};
   assert.match(resolutionArchive(structured,clock(4,1),{query:'morning'}), /&lt;Morning&gt; walk/);
   assert.equal(resolutionGoals(structured['resolution:2026'].data)[0].note, 'retained private note');

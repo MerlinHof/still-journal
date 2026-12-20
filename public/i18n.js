@@ -2,6 +2,13 @@
  * Translate display labels before escaping HTML. Interpolated values are not
  * translated, so a person's name and original writing stay exactly as entered. */
 const messages = {
+ "Delete {tracker}?":["{tracker} löschen?","Supprimer {tracker} ?"],
+ "Delete tracker":["Tracker löschen","Supprimer le suivi"],
+ "Delete permanently":["Endgültig löschen","Supprimer définitivement"],
+ "Tracker deleted":["Tracker gelöscht","Suivi supprimé"],
+ "This permanently deletes this tracker, its past answers and notes, and its carpet plot. To keep the history, turn off the tracker instead.":["Tracker, bisherige Antworten und Notizen sowie das Diagramm werden endgültig gelöscht. Wenn du den Verlauf behalten willst, schalte den Tracker stattdessen aus.","Le suivi, ses réponses et notes passées, ainsi que son graphique seront définitivement supprimés. Pour garder l’historique, désactive plutôt le suivi."],
+ "Questions that depend on this tracker will be turned off. Their history will stay.":["Abhängige Fragen werden ausgeschaltet. Ihr Verlauf bleibt erhalten.","Les questions qui dépendent de ce suivi seront désactivées. Leur historique sera conservé."],
+ "Backups you already saved are not changed.":["Bereits gespeicherte Backups werden nicht geändert.","Les sauvegardes déjà enregistrées ne sont pas modifiées."],
  "Done":["Fertig","Terminé"],
  "Still on GitHub":["Still auf GitHub","Still sur GitHub"],
  "Another device edited these goals. Your changes are in Recovered drafts.":["Ein anderes Gerät hat diese Ziele geändert. Deine Änderungen findest du unter Wiederhergestellte Entwürfe.","Un autre appareil a modifié ces objectifs. Tes changements sont dans les brouillons récupérés."],
@@ -97,10 +104,6 @@ const messages = {
  "Appearance": [
   "Erscheinungsbild",
   "Apparence"
- ],
- "Archive tracker": [
-  "Frage archivieren",
-  "Archiver la question"
  ],
  "Ask only after another answer (optional)": [
   "Nur nach einer bestimmten Antwort fragen (optional)",
@@ -1101,10 +1104,6 @@ const messages = {
  "· Conditional": [
   "· Mit Bedingung",
   "· Conditionnelle"
- ],
- "· Archived": [
-  "· Archiviert",
-  "· Archivée"
  ],
  "· Hidden plot": [
   "· Jahresraster verborgen",
