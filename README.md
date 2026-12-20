@@ -87,7 +87,7 @@ Set `DISABLE_REGISTRATION=1` after creating your accounts if you don't want more
 - Light/dark/system appearance, responsive standalone PWA, optional recurring calendar reminder, JSON/Markdown/print exports and password-encrypted backup/restore.
 - Accounts, end-to-end encrypted synchronization, encrypted offline saving, explicit conflict resolution. Sync checks a lightweight opaque revision manifest and fetches only changed records; local cache writes encrypted per-record data.
 
-In **Journal → New Year’s resolutions**, write or edit a private note for the year. Today offers next year’s note in December, or this year’s note if you haven’t written one yet. During the year, Still occasionally resurfaces one line in Today; there are no notifications or progress scores.
+In **Journal → New Year’s resolutions**, Keep one goal per line; edits save automatically to your encrypted journal. Today keeps next year’s goals within reach all December, and dismissing the banner hides it for the rest of that day. Outside December, Today offers this year’s goals if you haven’t written any yet. During the year, Still occasionally resurfaces one line in Today; there are no notifications or progress scores.
 
 In **Settings → Account & privacy**, **Lock on every reload** makes Still require your journal password on every launch and refresh. The preference syncs as part of your encrypted settings. Automatic unlock checks the synced preference and asks for your password if the device cannot check it online; password unlock still works offline with an existing encrypted copy.
 

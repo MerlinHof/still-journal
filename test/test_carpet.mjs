@@ -82,3 +82,10 @@ test('reorder controls appear only in editable view with meaningful native butto
  assert.match(html,/aria-label="Move later · Time" title="Move later" disabled/);
  assert.doesNotMatch(p.render(p.get('duration'),true),/data-action="move-plot"/);
 });
+
+test('does not advertise the retired Reflection prompt unless there are historical reflections',()=>{
+ assert.ok(!makePlotData({...args,entries:[{date:'2024-01-27',reflection:'  ',text:'New writing'}]}).data.has('journal:reflection'));
+ const model=makePlotData({...args,year:2023});
+ assert.ok(model.data.has('journal:reflection'));
+ assert.equal(model.data.get('journal:reflection').years.get(2024).size,1);
+});

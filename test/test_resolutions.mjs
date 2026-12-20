@@ -16,11 +16,11 @@ test('December invites writing for next year; any other month fills a missing cu
   assert.equal(resolutionCue(absent, clock(6, 9), '2026-06-30'), null);
 });
 test('reminders rotate through current-year notes on two days each week, never preview next year', () => {
-  const first = resolutionCue(get, clock(12, 7)), second = resolutionCue(get, clock(12, 10));
+  const first = resolutionCue(get, clock(11, 2)), second = resolutionCue(get, clock(11, 5));
   assert.equal(first.kind, 'reminder');
   assert.equal(first.year, 2026);
   assert.notEqual(first.text, second.text);
-  assert.equal(resolutionCue(get, clock(12, 8)), null);
+  assert.equal(resolutionCue(get, clock(11, 3)), null);
   assert.equal(resolutionCue(get, clock(1, 4, 2027)).text, records['resolution:2027'].data.text);
 });
 test('archive preserves prior years, ignores cleared notes and escapes user text', () => {
@@ -53,4 +53,11 @@ test('legacy notes open as individual goals; goals are searchable and escaped, o
   assert.equal(resolutionGoals(structured['resolution:2026'].data)[0].note, 'retained private note');
   assert.doesNotMatch(resolutionArchive(structured,clock(4,1)), /retained private note/);
   assert.match(resolutionArchive(structured,clock(4,1),{query:'sunset'}), /No matching resolutions/);
+});
+
+test('December banner remains after adding goals, and dismissal expires by local date', () => {
+  const cue = {kind:'invitation',year:2027};
+  assert.deepEqual(resolutionCue(get, clock(12, 10), '2026-12-30'), cue);
+  assert.equal(resolutionCue(get, clock(12, 10), '', '2026-12-10'), null);
+  assert.deepEqual(resolutionCue(get, clock(12, 11), '', '2026-12-10'), cue);
 });

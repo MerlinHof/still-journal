@@ -68,7 +68,7 @@ export function makePlotData({
     options: plotOptions(t),
     name: trackerName(t),
     displayOptions: Object.fromEntries((t.options || []).map(o => [o.label, optionLabel(t, o.label)]))
-  })), ...companions.map(([name, field, c]) => ({
+  })), ...companions.filter(([name]) => name !== 'reflection' || validRows.some(e => exists(e.reflection))).map(([name, field, c]) => ({
     id: 'journal:' + field,
     field,
     name: L[name],

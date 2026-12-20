@@ -191,7 +191,7 @@ function today() {
     entry,
     allEntries,
     trackers,
-    cue: resolutionCue(id => vault.get(id), new Date(), settings().resolutionSnoozeUntil)
+    cue: resolutionCue(id => vault.get(id), new Date(), settings().resolutionSnoozeUntil, settings().resolutionDecemberDismissed)
   });
 }
 function openDate(d, resume = false) {
@@ -367,7 +367,7 @@ function settingsView() {
     groups = [...new Set(catalog.map(t => t.group))];
   return header(translate("Make it yours")) + `<section class="panel settings-group"><h2>${translate("Preferences")}</h2><div class="row spread" style="margin-top:15px"><label for="display-name">${translate("Your first name")}</label><input id="display-name" value="${attr(s.name || '')}" placeholder="${esc(translate("Optional"))}"></div><div class="row spread" style="margin-top:15px"><label for="theme">${translate("Appearance")}</label><select id="theme">${['auto', 'light', 'dark'].map(x => `<option value="${x}" ${s.theme === x ? 'selected' : ''}>${translate(x[0].toUpperCase() + x.slice(1))}</option>`).join('')}</select></div><div class="row spread" style="margin-top:15px"><label for="language">${translate("Language")}</label><select id="language"><option value="auto" ${(s.language ?? languagePreference()) === 'auto' ? 'selected' : ''}>${translate("Browser default")}</option>${[['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français']].map(([value, label]) => `<option value="${value}" ${(s.language ?? languagePreference()) === value ? 'selected' : ''}>${label}</option>`).join('')}</select></div></section><section class="panel settings-group"><div class="section-title"><h2>${translate("Daily trackers")}</h2>${button(translate("New tracker"), 'new-tracker', 'primary')}</div><p class="muted small">${translate("Only enabled trackers appear in the ritual. Turning one off preserves its history.")}</p>${groups.map(g => `<details class="tracker-group" data-group="${attr(g)}"><summary>${esc(trackerGroup(g))}</summary>${catalog.filter(t => t.group === g).map(t => `<div class="tracker-row"><div><strong>${esc(trackerName(t))}</strong><p>${esc(trackerQuestion(t))}${t.condition ? " " + translate("· Conditional") : ''}${t.archived ? " " + translate("· Archived") : ''}${t.hidden ? " " + translate("· Hidden plot") : ''}</p></div><div class="row"><input class="switch" type="checkbox" data-tracker-toggle="${attr(t.id)}" aria-label="${attr(translate('Enable {tracker}', {
     tracker: trackerName(t)
-  }))}" ${t.active && !t.archived ? 'checked' : ''}>${button(translate("Edit"), 'edit-tracker', 'ghost', 'data-id="' + attr(t.id) + '"')}</div></div>`).join('')}</details>`).join('')}</section><section class="panel settings-group"><h2>${translate("Daily ritual reminder")}</h2><p class="muted small">${translate("An optional quiet reminder in your own calendar. No streaks or missed-day notifications.")}</p><div class="row" style="margin-top:12px"><input type="time" id="reminder-time" value="21:00" aria-label="${esc(translate("Reminder time"))}">${button(translate("Add daily calendar reminder"), 'reminder')}</div></section><section class="panel settings-group"><h2>${translate("Account & privacy")}</h2><p class="muted" style="margin:10px 0">${esc(vault.user.email)} · ${esc(t(status))}</p><label class="row spread privacy-setting"><span><strong>${t("Lock on every reload")}</strong><small>${t("Require your password each time Still opens or reloads, on every device.")}</small></span><input id="lock-on-reload" class="switch" type="checkbox" ${s.lockOnReload === true ? 'checked' : ''}></label><div class="row">${button(translate("Sync now"), 'sync')}${button(translate("Review conflicts"), 'conflicts')}${vault.recoveredDrafts().length ? button(translate("Recovered drafts"), 'recovered-drafts') : ''}${button(translate("Encrypted backup"), 'export-encrypted')}${button(translate("Restore backup"), 'import-backup')}${button(translate("Export JSON"), 'export-json')}${button(translate("Export Markdown"), 'export-md')}${button(translate("Print / PDF"), 'print')}${button(translate("Lock / reauthenticate"), 'lock') + button(translate("Sign out"), 'logout', 'danger')}</div><input id="backup-input" type="file" accept="application/json,.json" hidden><p class="muted small" style="margin-top:12px">${translate("Your encrypted offline vault is saved on this browser. Signing out locks that encrypted copy. The encrypted backup is password-protected. JSON, Markdown and printed copies are not. Only your password unlocks journal contents. The server stores ciphertext, not journal keys.")}</p></section><section class="panel settings-group about-still"><div class="about-mark">${icon('sprig')}</div><div><h2>${translate("About Still")}</h2><p><strong>Still 2.3.2</strong> · <time datetime="2026-12">${translate("December 2026")}</time></p><p class="muted small">${translate("Created by GPT-6.2 Sol under the supervision of Merlin Hof.")}</p></div></section>`;
+  }))}" ${t.active && !t.archived ? 'checked' : ''}>${button(translate("Edit"), 'edit-tracker', 'ghost', 'data-id="' + attr(t.id) + '"')}</div></div>`).join('')}</details>`).join('')}</section><section class="panel settings-group"><h2>${translate("Daily ritual reminder")}</h2><p class="muted small">${translate("An optional quiet reminder in your own calendar. No streaks or missed-day notifications.")}</p><div class="row" style="margin-top:12px"><input type="time" id="reminder-time" value="21:00" aria-label="${esc(translate("Reminder time"))}">${button(translate("Add daily calendar reminder"), 'reminder')}</div></section><section class="panel settings-group"><h2>${translate("Account & privacy")}</h2><p class="muted" style="margin:10px 0">${esc(vault.user.email)} · ${esc(t(status))}</p><label class="row spread privacy-setting"><span><strong>${t("Lock on every reload")}</strong><small>${t("Require your password each time Still opens or reloads, on every device.")}</small></span><input id="lock-on-reload" class="switch" type="checkbox" ${s.lockOnReload === true ? 'checked' : ''}></label><div class="row">${button(translate("Sync now"), 'sync')}${button(translate("Review conflicts"), 'conflicts')}${vault.recoveredDrafts().length ? button(translate("Recovered drafts"), 'recovered-drafts') : ''}${button(translate("Encrypted backup"), 'export-encrypted')}${button(translate("Restore backup"), 'import-backup')}${button(translate("Export JSON"), 'export-json')}${button(translate("Export Markdown"), 'export-md')}${button(translate("Print / PDF"), 'print')}${button(translate("Lock / reauthenticate"), 'lock') + button(translate("Sign out"), 'logout', 'danger')}</div><input id="backup-input" type="file" accept="application/json,.json" hidden><p class="muted small" style="margin-top:12px">${translate("Your encrypted offline vault is saved on this browser. Signing out locks that encrypted copy. The encrypted backup is password-protected. JSON, Markdown and printed copies are not. Only your password unlocks journal contents. The server stores ciphertext, not journal keys.")}</p></section><section class="panel settings-group about-still"><div class="about-mark">${icon('sprig')}</div><div><h2>${translate("About Still")}</h2><p><strong>Still 2.3.3</strong> · <time datetime="2026-12">${translate("December 2026")}</time></p><p class="muted small">${translate("Created by GPT-6.2 Sol under the supervision of Merlin Hof.")}</p><a class="about-link" href="https://github.com/MerlinHof/still-journal" target="_blank" rel="noopener noreferrer">${t("Still on GitHub")}</a></div></section>`;
 }
 let renderedRoute = '';
 setLanguage(languagePreference(), {
@@ -579,64 +579,73 @@ async function addAttachment(file) {
   };
   reader.readAsDataURL(file);
 }
+const blankGoal = () => ({title:'',note:''});
 function editResolution(year) {
   if (!Number.isInteger(year) || year < 1000 || year > 9999) return;
-  const original = vault.get(resolutionId(year)), goals = resolutionGoals(original);
-  resolutionEditor = {year, original, goals: goals.length ? structuredClone(goals) : [{title:'',note:''}]};
+  const original = vault.get(resolutionId(year));
+  resolutionEditor = {year, original, goals: [...structuredClone(resolutionGoals(original)), blankGoal()]};
   route = 'archive';
   archiveMode = 'resolutions';
+  query = '';
   render();
-  $('#goal-title-0')?.focus();
+  $('#goal-title-' + (resolutionEditor.goals.length - 1))?.focus();
 }
 function updateGoalFields(focusIndex) {
-  $('#resolution-goal-fields').innerHTML = resolutionEditor.goals.map(resolutionGoalRow).join('');
-  if (focusIndex != null) ($('#goal-title-' + focusIndex) || $('[data-action="add-goal"]'))?.focus();
+  const {goals} = resolutionEditor;
+  $('#resolution-goal-fields').innerHTML = goals.map((g, i) => resolutionGoalRow(g, i, i === goals.length - 1)).join('');
+  $('#goal-title-' + focusIndex)?.focus();
 }
-function captureGoals() {
-  const form = $('#resolution-form');
-  if (!form || !resolutionEditor) return;
-  resolutionEditor.goals = [...form.querySelectorAll('.resolution-goal')].map((row, i) => ({
-    // Previously saved notes stay in encrypted records and exports.
-    ...resolutionEditor.goals[i], title:row.querySelector('input').value
-  }));
+function autosaveGoals(editor) {
+  const owner = vault, id = resolutionId(editor.year);
+  const goals = editor.goals.filter(g => g.title.trim());
+  const saved = {...editor.original, goals, text:goals.map(g => g.title.trim()).join('\n')};
+  if (editor.pending && JSON.stringify(saved) === editor.last) return editor.pending;
+  if (!editor.pending && !editor.error && JSON.stringify(goals) === JSON.stringify(resolutionGoals(editor.original))) return Promise.resolve(true);
+  editor.last = JSON.stringify(saved);
+  editor.error = '';
+  let write;
+  try {
+    if (owner.get(id) !== editor.original) {
+      // Keep stale edits as an encrypted recovery draft rather than replacing
+      // the newer copy from another device.
+      editor.recovery ??= 'recovery:' + crypto.randomUUID();
+      write = owner.set(editor.recovery, {recordId:id,recoveredAt:Date.now(),record:saved});
+    } else {
+      write = owner.set(id, saved);
+      editor.original = owner.get(id);
+    }
+  } catch (error) {
+    write = Promise.reject(error);
+  }
+  const done = write.then(() => {
+    if (editor.pending === done) {
+      editor.pending = null;
+      editor.error = editor.recovery ? t('Another device edited these goals. Your changes are in Recovered drafts.') : '';
+      if (resolutionEditor === editor) $('#resolution-form .error')?.replaceChildren(editor.error);
+    }
+    return true;
+  }, () => {
+    if (editor.pending === done) {
+      editor.pending = null;
+      editor.error = t('Device storage failed — keep this tab open');
+      if (resolutionEditor === editor) $('#resolution-form .error')?.replaceChildren(editor.error);
+    }
+    return false;
+  });
+  return editor.pending = done;
 }
 document.addEventListener('submit', async event => {
   const form = event.target;
   if (form.id !== 'resolution-form' || !resolutionEditor || !vaultReady) return;
   event.preventDefault();
-  captureGoals();
-  const editor = resolutionEditor, owner = vault, id = resolutionId(editor.year);
-  const message = form.querySelector('.error');
-  const goals = editor.goals.map(g => ({...g,title:g.title.trim()})).filter(g => g.title);
-  if (!goals.length && !resolutionGoals(editor.original).length) {
-    message.textContent = t('Add at least one goal.');
-    $('#goal-title-0')?.focus();
-    return;
-  }
-  const save = form.querySelector('[type=submit]');
-  save.disabled = true;
-  try {
-    if (owner.get(id) !== editor.original || owner.conflicts[id]) throw Error('This note changed on another device. Reopen it before editing.');
-    const saved = {goals,text:goals.map(g => g.title).join('\n')};
-    try {
-      await owner.set(id, saved);
-    } catch (error) {
-      // A retry after a failed device write can still save our own staged edit.
-      if (JSON.stringify(owner.get(id)) === JSON.stringify(saved)) editor.original = owner.get(id);
-      throw error;
-    }
-    if (vault === owner && resolutionEditor === editor) {
-      resolutionEditor = null;
-      if (route === 'archive' && archiveMode === 'resolutions') {
-        query = '';
-        render();
-        $(`[data-action="edit-resolution"][data-year="${editor.year}"]`)?.focus({preventScroll:true});
-      }
-    }
-  } catch (error) {
-    message.textContent = t(error.message);
-    save.disabled = false;
-  }
+  const editor = resolutionEditor;
+  let saved = await autosaveGoals(editor);
+  while (editor.pending) saved = await editor.pending;
+  if (!saved || resolutionEditor !== editor || !form.isConnected) return;
+  resolutionEditor = null;
+  if (editor.recovery) toast(editor.error);
+  render();
+  $(`[data-action="edit-resolution"][data-year="${editor.year}"]`)?.focus({preventScroll:true});
 });
 function recordForm(kind, id) {
   const old = id ? vault.get(id) : null;
@@ -687,12 +696,14 @@ document.addEventListener('click', async ev => {
   try {
     switch (a) {
       case 'nav':
+        resolutionEditor = null;
         route = b.dataset.route;
         focus = false;
         render();
         window.scrollTo(0, 0);
         break;
       case 'view-resolutions':
+        resolutionEditor = null;
         query = '';
         route = 'archive';
         archiveMode = 'resolutions';
@@ -702,29 +713,20 @@ document.addEventListener('click', async ev => {
       case 'edit-resolution':
         editResolution(Number(b.dataset.year));
         break;
-      case 'add-goal':
-        captureGoals();
-        resolutionEditor.goals.push({title:'',note:''});
-        updateGoalFields(resolutionEditor.goals.length - 1);
-        break;
       case 'remove-goal': {
-        captureGoals();
         const index = Number(b.dataset.index);
         resolutionEditor.goals.splice(index, 1);
         updateGoalFields(Math.min(index, resolutionEditor.goals.length - 1));
-        break;
-      }
-      case 'cancel-resolutions': {
-        const year = resolutionEditor.year;
-        resolutionEditor = null;
-        render();
-        $(`[data-action="edit-resolution"][data-year="${year}"]`)?.focus({preventScroll:true});
+        void autosaveGoals(resolutionEditor);
         break;
       }
       case 'snooze-resolution': {
-        const later = new Date();
-        later.setDate(later.getDate() + 21);
-        await setSettings({resolutionSnoozeUntil: dateKey(later)});
+        const now = new Date();
+        if (now.getMonth() === 11) await setSettings({resolutionDecemberDismissed:dateKey(now)});
+        else {
+          now.setDate(now.getDate() + 21);
+          await setSettings({resolutionSnoozeUntil:dateKey(now)});
+        }
         render();
         break;
       }
@@ -1146,8 +1148,18 @@ document.addEventListener('click', async ev => {
 document.addEventListener('input', ev => {
   const x = ev.target;
   if (!vaultReady || !vault?.user) return;
-  if (x.closest('#resolution-form')) {
-    captureGoals();
+  if (x.name === 'goal-title' && x.closest('#resolution-form') && resolutionEditor) {
+    const {goals} = resolutionEditor, index = Number(x.id.slice('goal-title-'.length));
+    goals[index].title = x.value;
+    if (index === goals.length - 1 && x.value.trim()) {
+      // Append without rebuilding the active input, preserving caret and IME.
+      const row = x.closest('.resolution-goal');
+      row.classList.remove('is-spare');
+      row.querySelector('[data-action="remove-goal"]').hidden = false;
+      goals.push(blankGoal());
+      $('#resolution-goal-fields').insertAdjacentHTML('beforeend', resolutionGoalRow(goals.at(-1), goals.length - 1, true));
+    }
+    void autosaveGoals(resolutionEditor);
   } else if (x.dataset.field) {
     updateEntry({
       [x.dataset.field]: x.value
@@ -1203,6 +1215,7 @@ document.addEventListener('change', async ev => {
     render();
     $('#plot-sort')?.focus();
   } else if (x.id === 'archive-mode') {
+    resolutionEditor = null;
     archiveMode = x.value;
     render();
   } else if (x.id === 'association') {
@@ -1289,7 +1302,10 @@ window.addEventListener('offline', () => {
     report('Saved on device · offline');
   }
 });
-setInterval(() => vault?.sync(), 30000);
+setInterval(() => {
+  vault?.sync();
+  if (vaultReady && route === 'today' && !modal.open && $('.sidebar-date')?.dateTime !== dateKey()) render();
+}, 30000);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => vault?.user && applyTheme());
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 vault = makeVault();

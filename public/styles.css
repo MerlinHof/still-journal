@@ -305,3 +305,8 @@ dialog::backdrop{background:color-mix(in srgb,#21172e 56%,transparent);backdrop-
 .privacy-setting span{flex:1;min-width:0}
 .privacy-setting small{display:block;font-weight:400}
 @media(max-width:600px){.resolution-note{display:grid;grid-template-columns:39px minmax(0,1fr);align-items:start;gap:8px 12px}.resolution-actions{grid-column:2;justify-content:flex-start}.resolution-actions .button{padding-inline:10px}}
+
+.resolution-goal [hidden]{display:none}
+.about-link{display:inline-block;margin-top:8px;color:var(--accent);font-size:.875rem;text-underline-offset:.2em}
+
+#resolution-form [type=submit]{margin-inline-start:auto}

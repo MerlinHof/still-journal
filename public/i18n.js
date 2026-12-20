@@ -2,6 +2,9 @@
  * Translate display labels before escaping HTML. Interpolated values are not
  * translated, so a person's name and original writing stay exactly as entered. */
 const messages = {
+ "Done":["Fertig","Terminé"],
+ "Still on GitHub":["Still auf GitHub","Still sur GitHub"],
+ "Another device edited these goals. Your changes are in Recovered drafts.":["Ein anderes Gerät hat diese Ziele geändert. Deine Änderungen findest du unter Wiederhergestellte Entwürfe.","Un autre appareil a modifié ces objectifs. Tes changements sont dans les brouillons récupérés."],
  "Cancel":["Abbrechen","Annuler"],
  "New Year’s resolutions":["Neujahrsvorsätze", "Résolutions du Nouvel An"],
  "Resolutions for {year}":["Vorsätze für {year}", "Résolutions pour {year}"],

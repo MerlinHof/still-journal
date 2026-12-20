@@ -75,12 +75,15 @@
 }
 /* Subtle motion in the Today illustration; journal controls stay still. */
 @media(prefers-reduced-motion:no-preference){
- .today-illumination .dusk-halo{animation:dusk-breathe 17s ease-in-out infinite alternate}
- .today-illumination .dusk-birds{animation:dusk-drift 23s ease-in-out infinite alternate}
+ .today-illumination .dusk-halo{animation:dusk-breathe 7s ease-in-out infinite alternate}
+ .today-illumination .dusk-birds{animation:dusk-drift 10s ease-in-out infinite alternate}
+ .today-illumination .dusk-clouds{animation:dusk-cloud-drift 19s ease-in-out infinite alternate}
+ .today-illumination .glints{animation:ripple 4s ease-in-out infinite alternate}
  .glints{animation:ripple 8s ease-in-out infinite alternate}
  .stars{animation:shimmer 11s ease-in-out infinite alternate}
 }
-@keyframes dusk-breathe{from{opacity:.83}to{opacity:1}}
-@keyframes dusk-drift{from{transform:translate(0,0)}to{transform:translate(16px,-5px)}}
-@keyframes ripple{to{opacity:.58;translate:3px 0}}
+@keyframes dusk-breathe{from{opacity:.56}to{opacity:1}}
+@keyframes dusk-drift{from{transform:translate(0,0)}to{transform:translate(108px,-20px)}}
+@keyframes dusk-cloud-drift{to{transform:translate(-45px,0)}}
+@keyframes ripple{to{opacity:.43;translate:9px 0}}
 @keyframes shimmer{to{opacity:.65}}

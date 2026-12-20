@@ -42,8 +42,8 @@ function landscape() {
   <circle class="dusk-halo" cx="885" cy="210" r="248" fill="url(#light)"/>
   <g fill="#fff5da" class="stars">${stars}</g>
   <circle cx="885" cy="186" r="52" fill="#fff2cc"/>
-  <path fill="#ffe2bf" opacity=".33" d="M662 212q89-15 162-4l97 4Zm229-53 96-3q60-9 137 3ZM520 151q74-14 145 0Z"/>
-  <g class="dusk-birds" fill="none" stroke="#584059" stroke-width="2" stroke-linecap="round"><path d="M733 152q8-1 12 5 4-7 12-8m12 27q6 0 9 4 3-5 8-6m-85-7q5-1 8 3 2-4 7-5"/></g>
+  <path class="dusk-clouds" fill="#ffe2bf" opacity=".38" d="M662 212q89-15 162-4l97 4Zm229-53 96-3q60-9 137 3ZM520 151q74-14 145 0Z"/>
+  <g class="dusk-birds" fill="none" stroke="#49334e" stroke-width="2.8" stroke-linecap="round"><path d="M733 152q8-1 12 5 4-7 12-8m12 27q6 0 9 4 3-5 8-6m-85-7q5-1 8 3 2-4 7-5"/></g>
   ${ridge([180, 138, 182, 134, 170, 213, 198, 235, 264, 248, 213, 228, 154], '#bb7785')}
   ${ridge([174, 220, 200, 194, 228, 181, 223, 261, 274, 295, 250, 195, 203], '#865d82')}
   ${ridge([187, 221, 201, 240, 245, 222, 266, 280, 318, 303, 279, 257, 205], '#634f75', 10)}

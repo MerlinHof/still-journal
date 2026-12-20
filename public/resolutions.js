@@ -13,9 +13,10 @@ export function resolutionGoals(record) {
   return resolutionPoints(record?.text).map(title => ({title, note:''}));
 }
 
-export function resolutionCue(get, now = new Date(), snoozeUntil = '') {
+export function resolutionCue(get, now = new Date(), snoozeUntil = '', decemberDismissed = '') {
   const year = now.getFullYear(), target = year + Number(now.getMonth() === 11);
   const points = resolutionGoals(get(resolutionId(year)));
+  if (now.getMonth() === 11) return dateKey(now) === decemberDismissed ? null : {kind: 'invitation', year: target};
   if (!resolutionGoals(get(resolutionId(target))).length && dateKey(now) >= snoozeUntil) {
     return {kind: 'invitation', year: target};
   }
@@ -51,7 +52,7 @@ export function resolutionArchive(records, now = new Date(), {query = '', editor
     if (editor?.year === y) return resolutionForm(y, editor.goals);
     if (needle && ![String(y), ...goals.map(g => g.title)].join(' ').toLocaleLowerCase(locale).includes(needle)) return '';
     return `<section class="panel">
-      <div class="section-title"><h2>${esc(title(y))}</h2>${button(goals.length ? t('Edit') : icon('plus') + t('Add a goal'), 'edit-resolution', goals.length ? 'ghost' : '', 'data-year="' + y + '"')}</div>
+      <div class="section-title"><h2>${esc(title(y))}</h2>${button(icon('plus') + t('Add a goal'), 'edit-resolution', '', 'data-year="' + y + '"')}</div>
       ${goals.length ? `<ul class="resolution-goals">${goals.map(goal => `<li>${esc(goal.title)}</li>`).join('')}</ul>` :
         `<p class="muted">${t('What would you like to make more room for?')}</p>`}
     </section>`;
@@ -59,21 +60,19 @@ export function resolutionArchive(records, now = new Date(), {query = '', editor
   return rows || `<section class="panel empty"><p>${t('No matching resolutions.')}</p></section>`;
 }
 
-export function resolutionGoalRow(goal, index) {
+export function resolutionGoalRow(goal, index, spare = false) {
   const label = t('Goal {number}', {number:index+1});
-  return `<div class="resolution-goal">
-    <input id="goal-title-${index}" name="goal-title" aria-label="${attr(label)}" placeholder="${attr(label)}" value="${attr(goal.title)}">
-    ${button('×', 'remove-goal', 'ghost danger', 'data-index="' + index + '" aria-label="' + attr(t('Remove goal {number}', {number:index+1})) + '"')}</div>`;
+  return `<div class="resolution-goal${spare ? ' is-spare' : ''}">
+    <input id="goal-title-${index}" name="goal-title" aria-label="${attr(label)}" placeholder="${attr(t('Add a goal'))}" value="${attr(goal.title)}">
+    ${button('×', 'remove-goal', 'ghost danger', 'data-index="' + index + '"' + (spare ? ' hidden' : '') + ' aria-label="' + attr(t('Remove goal {number}', {number:index+1})) + '"')}</div>`;
 }
 
 function resolutionForm(year, goals) {
   return `<section class="panel resolution-editor">
     <div class="section-title"><h2>${esc(title(year))}</h2></div>
     <form id="resolution-form" class="stack">
-      <div class="stack" id="resolution-goal-fields">${goals.map(resolutionGoalRow).join('')}</div>
-      <div class="row spread">${button(icon('plus') + t('Add a goal'), 'add-goal')}
-        <div class="row">${button(t('Cancel'), 'cancel-resolutions', 'ghost')}<button class="button primary" type="submit">${t('Save')}</button></div></div>
-      <p class="error" role="alert"></p>
+      <div class="stack" id="resolution-goal-fields">${goals.map((goal, i) => resolutionGoalRow(goal, i, i === goals.length - 1)).join('')}</div>
+      <div class="row spread"><p class="error" role="status"></p><button class="button primary" type="submit">${t('Done')}</button></div>
     </form>
   </section>`;
 }

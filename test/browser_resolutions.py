@@ -64,12 +64,23 @@ def run():
                     expect(a.locator("dialog[open]")).to_have_count(0)
                     a.locator("#goal-title-0").fill("Take a long walk")
                     expect(a.locator("#resolution-form textarea")).to_have_count(0)
-                    a.locator("#resolution-form").get_by_role("button",name="Add a goal",exact=True).click()
-                    a.locator("#goal-title-1").fill("Leave space for music")
+                    expect(a.locator("#goal-title-1")).to_have_value("")
                     with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
-                        a.get_by_role("button",name="Save",exact=True).click()
+                        a.locator("#goal-title-1").fill("Leave space for music")
+                        a.get_by_role("button",name="Today",exact=True).click()
+                    expect(a.locator(".resolution-note h2")).to_have_text("Resolutions for 2027")
+                    a.reload()
+                    expect(a.locator(".resolution-note h2")).to_have_text("Resolutions for 2027")
+                    a.get_by_role("button",name="Not now",exact=True).click()
+                    expect(a.locator(".resolution-note")).to_have_count(0)
+                    a.get_by_role("button",name="Journal",exact=True).click()
+                    a.get_by_role("button",name="Today",exact=True).click()
+                    expect(a.locator(".resolution-note")).to_have_count(0)
+                    a.evaluate("globalThis.stillDate='2026-12-11T12:00:00'")
+                    a.get_by_role("button",name="Journal",exact=True).click()
+                    a.get_by_role("button",name="Today",exact=True).click()
+                    expect(a.locator(".resolution-note h2")).to_have_text("Resolutions for 2027")
                     sign_in(b)
-                    expect(b.locator(".resolution-note")).to_have_count(0)
                     b.get_by_role("button",name="Journal",exact=True).click()
                     b.locator("#archive-mode").select_option("resolutions")
                     expect(b.locator(".resolution-goals li")).to_have_text(["Take a long walk","Leave space for music"])
@@ -80,14 +91,29 @@ def run():
                     b.locator("#search").clear()
                     b.locator("button[data-action='edit-resolution'][data-year='2027']").click()
                     expect(b.locator("#goal-title-1")).to_have_value("Leave space for music")
-                    b.get_by_role("button",name="Remove goal 1",exact=True).first.click()
-                    expect(b.locator("#goal-title-0")).to_have_value("Leave space for music")
-                    b.get_by_role("button",name="Cancel",exact=True).click()
-                    expect(b.locator(".resolution-goals li")).to_have_count(2)
+                    expect(b.locator("#goal-title-2")).to_be_focused()
+                    with b.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
+                        b.get_by_role("button",name="Remove goal 1",exact=True).click()
+                        b.get_by_role("button",name="Done",exact=True).click()
+                    expect(b.locator(".resolution-goals li")).to_have_text(["Leave space for music"])
                     b.evaluate("globalThis.stillDate='2027-01-04T12:00:00'")
                     b.get_by_role("button",name="Today",exact=True).click()
                     expect(b.locator(".resolution-note h2")).to_have_text("A note from your earlier self")
                     assert b.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    for page in [a, b]:
+                        birds = page.locator(".today-illumination .dusk-birds")
+                        motion = birds.evaluate("""async el => {
+                          const animation = el.getAnimations()[0];
+                          await animation.ready;
+                          animation.pause();
+                          animation.currentTime = 0;
+                          const start = el.getBoundingClientRect();
+                          animation.currentTime = 5000;
+                          return Math.abs(el.getBoundingClientRect().left - start.left);
+                        }""")
+                        assert motion > 25
+                    b.get_by_role("button",name="Your year",exact=True).click()
+                    expect(b.get_by_role("heading",name="Reflection",exact=True)).to_have_count(0)
                     a.get_by_role("button",name="Today",exact=True).click()
                     a.get_by_role("button",name="Just write",exact=True).click()
                     assert a.locator(".ritual").bounding_box()["width"] == 725
@@ -99,6 +125,10 @@ def run():
                     assert metrics["height"] - metrics["bottom"] >= 8
                     assert abs(a.locator(".ritual-stages").bounding_box()["width"] - metrics["width"]) <= 1
                     assert abs(a.locator(".progress").bounding_box()["width"] - metrics["width"]) <= 1
+                    with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
+                        a.locator(".writing").fill("A winter walk")
+                        a.get_by_role("button",name="Today",exact=True).click()
+                    expect(a.locator('.recent-panel .entry-card[data-date="2026-12-11"]')).to_have_count(0)
                     assert (a.request.get(url+"/favicon.svg")).ok
                     b.get_by_role("button",name="Journal",exact=True).click()
                     b.get_by_role("button",name="Choose a date").click()
@@ -106,7 +136,8 @@ def run():
                     assert b.get_by_role("dialog").bounding_box()["width"] <= 390
                     b.keyboard.press("Escape")
                     a.get_by_role("button",name="Settings",exact=True).click()
-                    expect(a.get_by_text("Still 2.3.2", exact=True)).to_be_visible()
+                    expect(a.get_by_text("Still 2.3.3", exact=True)).to_be_visible()
+                    expect(a.get_by_role("link",name="Still on GitHub")).to_have_attribute("href","https://github.com/MerlinHof/still-journal")
                     with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
                         a.locator("#lock-on-reload").check()
                     assert a.evaluate("sessionStorage.getItem('still-release2-unlock')") is None
