@@ -1,13 +1,13 @@
 // Install the interface atomically so an offline launch never mixes module versions.
 // Change the cache name whenever any shell asset changes.
-const CACHE = 'still-shell-v12';
+const CACHE = 'still-shell-v13';
 const ASSETS = [
   '/', '/index.html', '/manifest.webmanifest', '/icon.png', '/icon-512.png',
   '/styles.css', '/cover.css', '/insight-charts.css', '/carpet.css',
   '/app.js', '/store.js', '/trackers.js', '/insights.js', '/insight-charts.js',
-  '/carpet.js', '/i18n.js', '/tracker-language.js', '/select-ui.js',
+  '/carpet.js', '/carpet-palette.js', '/i18n.js', '/tracker-language.js', '/select-ui.js',
   '/journal-art.js', '/components.js', '/motion.js', '/home.js', '/ritual.js',
-  '/check-in.js', '/reflection.js'
+  '/check-in.js', '/reflection.js', '/resolutions.js'
 ];
 
 self.addEventListener('install', event => {

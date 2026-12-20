@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-const source=await readFile(new URL('../public/carpet.js',import.meta.url));
-const {makePlotData,createCarpet}=await import('data:text/javascript;base64,'+source.toString('base64'));
+import {makePlotData,createCarpet} from "../public/carpet.js";
 const trackers=[
  {id:'mood',name:'Mood',type:'choice',group:'Feelings',options:[{label:'Good',color:'#abcdef'}]},
  {id:'multi',name:'Hobbies',type:'multiple',group:'Activities',options:[{label:'Walk',color:'#abcdef'},{label:'Read',color:'#fedcba'}]},

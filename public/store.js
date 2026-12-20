@@ -1,6 +1,7 @@
 /* Password-derived end-to-end cryptography. No raw password or journal key is
    sent to the server. Separate HKDF domains isolate authentication, local cache,
    record encryption and opaque record identifiers. */
+const unlockKey='still-release2-unlock';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const bytes=b=>Array.from(new Uint8Array(b));
 const hex=b=>bytes(b).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -99,18 +100,30 @@ export class Vault{
   }catch(error){this.releaseWriter?.();this.releaseWriter=null;throw error}
  }
  async resume(){
-  let raw;try{raw=JSON.parse(sessionStorage.getItem('still-release2-unlock'))}catch{}
+  let raw;try{raw=JSON.parse(sessionStorage.getItem(unlockKey))}catch{}
   if(!raw)return false;
   try{
    this.releaseWriter=await holdWriter(raw.email,true);this.keys=await importKeys(raw.keys);
    const local=await this.loadLocal(raw.email);if(!local)throw Error('No local journal');
    this.user=local.user;this.hydrate(local);
-   try{const u=await api('me','GET',undefined,this.user.id);if(u.id!==this.user.id)throw Error('Different account');this.online=true}catch(e){if(!e.offline)throw e;this.online=false}
-   if(this.online)await this.sync();else this.onStatus('Saved on device · offline');
+   if(this.requiresPassword())throw Error('Unlock required');
+   // A different device can turn on the lock. Never reveal cached journal
+   // contents via automatic resume unless the current account has synced.
+   await this.sync();
+   if(!this.online||this.requiresPassword()||this.conflicts.settings?.rollback)throw Error('Unlock required');
    return true
-  }catch{this.releaseWriter?.();this.releaseWriter=null;sessionStorage.removeItem('still-release2-unlock');return false}
+  }catch{
+   this.releaseWriter?.();this.releaseWriter=null;
+   this.user=null;this.keys=null;this.hydrate(null);
+   sessionStorage.removeItem(unlockKey);return false
+  }
  }
- async remember(){const keys={};for(const k of ['device','journal','index'])keys[k]=bytes(await crypto.subtle.exportKey('raw',this.keys[k]));sessionStorage.setItem('still-release2-unlock',JSON.stringify({email:this.user.email,keys}))}
+ requiresPassword(){return this.get('settings')?.lockOnReload===true||this.conflicts.settings?.remote?.lockOnReload===true}
+ async remember(){
+  if(this.requiresPassword()){sessionStorage.removeItem(unlockKey);return}
+  const keys={};for(const k of ['device','journal','index'])keys[k]=bytes(await crypto.subtle.exportKey('raw',this.keys[k]));
+  if(!this.closed&&!this.closing&&!this.requiresPassword())sessionStorage.setItem(unlockKey,JSON.stringify({email:this.user.email,keys}))
+ }
  persist(){
  // Snapshot references are immutable after set(); only newly changed records are encrypted.
  this.persistChain=this.persistChain.catch(()=>{}).then(async()=>{
@@ -123,26 +136,10 @@ export class Vault{
  });return this.persistChain
  }
  async exportEncrypted(){return {format:'still-encrypted-backup-v1',email:this.user.email,envelope:await encrypt(this.keys.journal,{records:this.records,conflicts:this.conflicts},'still-backup-v1:'+this.user.email)}}
- async listVersions(id,before){
-  const suffix=before?'?before='+encodeURIComponent(before):'';
-  return api('records/'+await this.opaqueId(id)+'/versions'+suffix,'GET',undefined,this.user.id)
- }
- async readVersion(id,rev){
-  if(!Number.isSafeInteger(rev)||rev<1)throw Error('Invalid version');
-  return (await this.unseal(await api('records/'+await this.opaqueId(id)+'/versions/'+rev,'GET',undefined,this.user.id))).data
- }
- async restoreVersion(id,rev){
-  if(this.closed||this.closing)throw Error('The journal is locked.');
-  if(this.conflicts[id])throw Error('Resolve the sync conflict first.');
-  const current=this.records[id],data=await this.readVersion(id,rev);
-  if(this.records[id]!==current||this.conflicts[id]||this.closed||this.closing)throw Error('This record changed. Review it before restoring.');
-  this.keepPendingBranch(id);
-  await this.set(id,data)
- }
  async importEncrypted(backup){if(backup.format!=='still-encrypted-backup-v1'||backup.email!==this.user.email)throw Error('This backup belongs to a different account.');const data=await decrypt(this.keys.journal,backup.envelope,'still-backup-v1:'+this.user.email);return data.records}
 
  get(id){return this.records[id]?.data}
- set(id,data){if(this.closed||this.closing)throw Error('The journal is locked.');const r=this.records[id]||{revision:0};this.records[id]={revision:r.revision,data:structuredClone(data)};this.pending[id]=true;if(this.conflicts[id])this.conflicts[id].local=structuredClone(data);this.onStatus('Saving on device…');const saved=this.persist();saved.then(()=>{if(this.closed||this.closing)return;this.onStatus(this.online?'Saved on device · syncing':'Saved on device · offline');clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),500)}).catch(()=>this.onStatus('Device storage failed — keep this tab open'));return saved}
+ set(id,data){if(this.closed||this.closing)throw Error('The journal is locked.');const r=this.records[id]||{revision:0};this.records[id]={revision:r.revision,data:structuredClone(data)};this.pending[id]=true;if(this.conflicts[id])this.conflicts[id].local=structuredClone(data);if(id==='settings'&&this.requiresPassword())sessionStorage.removeItem(unlockKey);this.onStatus('Saving on device…');const saved=this.persist();saved.then(()=>{if(this.closed||this.closing)return;this.onStatus(this.online?'Saved on device · syncing':'Saved on device · offline');clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),500)}).catch(()=>this.onStatus('Device storage failed — keep this tab open'));return saved}
  sync(){if(this.closed||!this.user)return Promise.resolve();if(this.activeSync)return this.activeSync;this.activeSync=this.runSync().finally(()=>{this.activeSync=null});return this.activeSync}
  async runSync(){this.busy=true;let refreshed=false;try{
  await this.persistChain;
@@ -165,6 +162,7 @@ export class Vault{
    this.conflicts[id]={remote:null,revision:0,local:r.data,rollback:true};
  }
  for(const id of Object.keys(this.pending)){if(this.conflicts[id])continue;const r=this.records[id],data=structuredClone(r.data);try{const result=await api('records','PUT',await this.seal(id,data,r.revision),this.user.id);const current=this.records[id];this.records[id]={...current,revision:result.revision};if(current===r)delete this.pending[id]}catch(e){if(e.status===409){const remote=e.body.envelope?await this.unseal(e.body):{data:null,revision:0};this.conflicts[id]={remote:remote.data,local:this.records[id].data,revision:remote.revision};continue}throw e}}
+ if(this.requiresPassword())sessionStorage.removeItem(unlockKey);
  await this.persist();this.onStatus(Object.keys(this.conflicts).length?'Review sync conflicts':Object.keys(this.pending).length?'Saved on device · syncing':'Synced privately');if(refreshed)this.onUpdate();
  }catch(e){this.online=false;this.onStatus(e.status===401?'Session expired · sign in again':e.offline?'Saved on device · offline':'Sync error · local draft kept');try{await this.persist()}catch{this.onStatus('Device storage failed — keep this tab open')}}finally{this.busy=false;if(!this.closed&&!this.closing&&this.online&&Object.keys(this.pending).some(id=>!this.conflicts[id])){clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),500)}}}
  resolve(id,choice){
@@ -212,7 +210,7 @@ export class Vault{
    }
    // Retain the encrypted offline copy; removing it on sign-out turns a
    // transient server outage into a loss of otherwise recoverable data.
-   this.closed=true;sessionStorage.removeItem('still-release2-unlock');
+   this.closed=true;sessionStorage.removeItem(unlockKey);
    this.releaseWriter?.();this.releaseWriter=null;
   }finally{
    this.closing=false;

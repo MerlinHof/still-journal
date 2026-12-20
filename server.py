@@ -35,8 +35,8 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 FILES = {"/": "index.html", **{"/" + name: name for name in [
     "index.html", "app.js", "store.js", "trackers.js", "insights.js", "styles.css",
-    "insight-charts.js", "insight-charts.css", "carpet.js", "carpet.css", "select-ui.js", "journal-art.js", "i18n.js", "tracker-language.js",
-    "components.js", "motion.js", "home.js", "ritual.js", "check-in.js", "reflection.js", "cover.css",
+    "insight-charts.js", "insight-charts.css", "carpet.js", "carpet-palette.js", "carpet.css", "select-ui.js", "journal-art.js", "i18n.js", "tracker-language.js",
+    "components.js", "motion.js", "home.js", "ritual.js", "check-in.js", "reflection.js", "resolutions.js", "cover.css",
     "manifest.webmanifest", "sw.js", "icon.png", "icon-512.png", "cover.jpg"
 ]}}
 STATUS = {200:"OK",400:"Bad Request",401:"Unauthorized",403:"Forbidden",404:"Not Found",
@@ -60,7 +60,6 @@ with database() as db:
     CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, verifier TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS records(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL, revision INTEGER NOT NULL, envelope TEXT NOT NULL, PRIMARY KEY(user_id,id));
-    CREATE TABLE IF NOT EXISTS record_versions(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL, revision INTEGER NOT NULL, envelope TEXT NOT NULL, archived_at INTEGER NOT NULL, PRIMARY KEY(user_id,id,revision));
     CREATE TABLE IF NOT EXISTS attempts(key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);
     """)
 
@@ -234,23 +233,8 @@ def dispatch(env,start):
         if path=="/api/records/manifest" and method=="GET":
             rows=db.execute("SELECT id,revision FROM records WHERE user_id=?",(uid,)).fetchall()
             return response(start,200,[dict(r) for r in rows])
-        history=re.fullmatch(r"/api/records/([a-f0-9]{64})/versions(?:/([1-9][0-9]{0,15}))?",path)
-        if history and method=="GET":
-            rid,revision=history.groups()
-            if revision:
-                row=db.execute("SELECT id,revision,envelope FROM record_versions WHERE user_id=? AND id=? AND revision=?",(uid,rid,int(revision))).fetchone()
-                if not row:
-                    return json_error(start,404,"Version not found.")
-                return response(start,200,{"id":row["id"],"revision":row["revision"],"envelope":json.loads(row["envelope"])})
-            before=env.get("QUERY_STRING","")
-            boundary=re.fullmatch(r"before=([1-9][0-9]{0,15})",before)
-            if before and not boundary:
-                return json_error(start,400,"Invalid version cursor.")
-            rows=db.execute("SELECT revision,archived_at FROM record_versions WHERE user_id=? AND id=? AND revision<? ORDER BY revision DESC LIMIT 101",(uid,rid,int(boundary[1]) if boundary else 2**53)).fetchall()
-            return response(start,200,{"versions":[dict(row) for row in rows[:100]],
-              "nextBefore":rows[99]["revision"] if len(rows)>100 else None})
         if path.startswith("/api/records/") and method=="GET":
-            rid=path.rsplit("/",1)[-1]
+            rid=path.removeprefix("/api/records/")
             if not re.fullmatch("[a-f0-9]{64}",rid):
                 return json_error(start,404,"Not found.")
             row=db.execute("SELECT id,revision,envelope FROM records WHERE user_id=? AND id=?",(uid,rid)).fetchone()
@@ -274,8 +258,6 @@ def dispatch(env,start):
                 if rev!=revision:
                     db.execute("ROLLBACK")
                     return response(start,409,{"error":"This record changed on another device.","id":rid,"revision":rev,"envelope":json.loads(row["envelope"]) if row else None})
-                if row:
-                    db.execute("INSERT INTO record_versions VALUES(?,?,?,?,?)",(uid,rid,rev,row["envelope"],int(time.time())))
                 next_rev=rev+1
                 db.execute("INSERT INTO records VALUES(?,?,?,?) ON CONFLICT(user_id,id) DO UPDATE SET revision=excluded.revision,envelope=excluded.envelope",(uid,rid,next_rev,json.dumps(envelope,separators=(",",":"))))
                 db.execute("COMMIT")

@@ -1,3 +1,4 @@
+import { plotOptions } from './carpet-palette.js';
 /** Browser-local annual plots. Never renders free-form answers into the plot grid. */
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;',
@@ -64,6 +65,7 @@ export function makePlotData({
   const validRows = entries.filter(e => !e.deleted && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.date <= today);
   const variants = [...trackers.map(t => ({
     ...t,
+    options: plotOptions(t),
     name: trackerName(t),
     displayOptions: Object.fromEntries((t.options || []).map(o => [o.label, optionLabel(t, o.label)]))
   })), ...companions.map(([name, field, c]) => ({

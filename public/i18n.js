@@ -2,6 +2,22 @@
  * Translate display labels before escaping HTML. Interpolated values are not
  * translated, so a person's name and original writing stay exactly as entered. */
 const messages = {
+ "Cancel":["Abbrechen","Annuler"],
+ "New Year’s resolutions":["Neujahrsvorsätze", "Résolutions du Nouvel An"],
+ "Resolutions for {year}":["Vorsätze für {year}", "Résolutions pour {year}"],
+ "What would you like to make more room for?":["Wofür möchtest du mehr Raum schaffen?", "À quoi voudrais-tu faire plus de place ?"],
+ "A note from your earlier self":["Eine Notiz von deinem früheren Ich", "Une note de la personne que tu étais"],
+ "Not now":["Nicht jetzt", "Pas maintenant"],
+ "Write a note":["Eine Notiz schreiben", "Écrire une note"],
+ "Read your resolutions":["Deine Vorsätze lesen", "Lire tes résolutions"],
+ "One thought per line works well. Still will bring them back quietly during the year.":["Ein Gedanke pro Zeile. Still erinnert dich im Laufe des Jahres leise daran.", "Une idée par ligne. Still te les rappellera discrètement au fil de l’année."],
+ "Remove resolutions":["Vorsätze entfernen", "Supprimer les résolutions"],
+ "Remove the resolutions for this year?":["Die Vorsätze für dieses Jahr entfernen?", "Supprimer les résolutions de cette année ?"],
+ "Write a thought, or use Remove resolutions.":["Schreib einen Gedanken auf oder wähle „Vorsätze entfernen“.", "Écris une idée ou choisis « Supprimer les résolutions »."],
+ "This note changed on another device. Reopen it before editing.":["Diese Notiz wurde auf einem anderen Gerät geändert. Öffne sie erneut, bevor du sie bearbeitest.", "Cette note a changé sur un autre appareil. Ouvre-la à nouveau avant de la modifier."],
+ "Lock on every reload":["Bei jedem Neuladen sperren", "Verrouiller à chaque rechargement"],
+ "Require your password each time Still opens or reloads, on every device.":["Fragt beim Öffnen oder Neuladen auf jedem Gerät nach deinem Passwort.", "Demande ton mot de passe à chaque ouverture ou rechargement, sur tous tes appareils."],
+
  "Show password":["Passwort anzeigen","Afficher le mot de passe"],
  "Hide password":["Passwort verbergen","Masquer le mot de passe"],
  "Enter your first name.":["Gib deinen Vornamen ein.","Saisis ton prénom."],
@@ -94,10 +110,6 @@ const messages = {
  "Attach photo or audio": [
   "Foto oder Audio hinzufügen",
   "Joindre une photo ou un enregistrement"
- ],
- "Back to versions": [
-  "Zurück zu den Versionen",
-  "Retour aux versions"
  ],
  "Backup exceeds the 100 MB browser import limit.": [
   "Das Backup überschreitet das Importlimit von 100 MB.",
@@ -254,10 +266,6 @@ const messages = {
  "Draft restored as a new edit.": [
   "Entwurf als neue Version wiederhergestellt.",
   "Brouillon restauré dans une nouvelle version."
- ],
- "Earlier version restored as a new edit.": [
-  "Frühere Version als neue Version wiederhergestellt.",
-  "Ancienne version restaurée dans une nouvelle version."
  ],
  "Edit": [
   "Bearbeiten",
@@ -495,10 +503,6 @@ const messages = {
   "Noch keine früheren Einträge.",
   "Pas encore de pages précédentes."
  ],
- "No earlier synced edits yet.": [
-  "Noch keine früheren synchronisierten Versionen.",
-  "Pas encore de versions synchronisées précédentes."
- ],
  "No entry": [
   "Kein Eintrag",
   "Pas de page"
@@ -523,10 +527,6 @@ const messages = {
   "Beobachtete Zusammenhänge zeigen keine Ursachen.",
   "Ces associations observées n’établissent pas de lien de cause à effet."
  ],
- "Older versions": [
-  "Ältere Versionen",
-  "Versions précédentes"
- ],
  "On this day": [
   "An diesem Tag",
   "Ce jour-là"
@@ -550,10 +550,6 @@ const messages = {
  "Open on": [
   "Öffnen am",
   "Ouvrir le"
- ],
- "Opening the encrypted history…": [
-  "Verschlüsselte Versionen werden geladen …",
-  "Ouverture de l’historique chiffré…"
  ],
  "Opening your journal…": [
   "Dein Tagebuch wird geöffnet …",
@@ -691,10 +687,6 @@ const messages = {
   "Wiederherstellen",
   "Restaurer"
  ],
- "Restore an earlier page without erasing its history.": [
-  "Stelle eine frühere Version wieder her, ohne den Verlauf zu löschen.",
-  "Restaure une ancienne version sans effacer son historique."
- ],
  "Restore backup": [
   "Backup wiederherstellen",
   "Restaurer une sauvegarde"
@@ -710,10 +702,6 @@ const messages = {
  "Restore missing records": [
   "Fehlende Einträge wiederherstellen",
   "Restaurer les pages manquantes"
- ],
- "Restore this version": [
-  "Diese Version wiederherstellen",
-  "Restaurer cette version"
  ],
  "Review conflicts": [
   "Konflikte prüfen",
@@ -858,18 +846,6 @@ const messages = {
  "Use number keys to answer.": [
   "Nutze die Zifferntasten zum Antworten.",
   "Utilise les touches numériques pour répondre."
- ],
- "Version": [
-  "Version",
-  "Version"
- ],
- "Version history": [
-  "Versionsverlauf",
-  "Historique des versions"
- ],
- "Versions": [
-  "Versionen",
-  "Versions"
  ],
  "View pages": [
   "Einträge ansehen",
@@ -1274,10 +1250,6 @@ const messages = {
  "Resolve the sync conflict first.": [
   "Löse zuerst den Synchronisierungskonflikt.",
   "Résous d’abord le conflit de synchronisation."
- ],
- "This record changed. Review it before restoring.": [
-  "Der Eintrag hat sich geändert. Prüfe ihn vor dem Wiederherstellen.",
-  "La page a changé. Vérifie-la avant de la restaurer."
  ],
  "Unsynced changes remain. Reconnect and resolve conflicts before signing out.": [
   "Es gibt nicht synchronisierte Änderungen. Stelle die Verbindung wieder her und löse Konflikte vor dem Abmelden.",

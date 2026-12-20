@@ -117,13 +117,10 @@ class StillTest(unittest.TestCase):
         updated=seal(email,keys,"entry:2026-12-18",{"text":"new"},1)
         self.assertEqual(request("records","PUT",updated,first["cookie"],"https://evil.example")["status"],403)
         self.assertEqual(request("records","PUT",updated,second_device["cookie"])["data"]["revision"],2)
-        base="records/"+encrypted["id"]+"/versions"
-        history=request(base,"GET",cookie=first["cookie"])["data"]
-        self.assertEqual([x["revision"] for x in history["versions"]],[1])
-        self.assertIsNone(history["nextBefore"])
-        self.assertEqual(request(base+"/1","GET",cookie=other["cookie"])["status"],404)
-        self.assertEqual(request(base,"GET",cookie=other["cookie"])["data"]["versions"],[])
-        self.assertEqual(unseal(email,keys,request(base+"/1","GET",cookie=first["cookie"])["data"])["data"],raw)
+        base="records/"+encrypted["id"]
+        self.assertEqual(request(base+"/versions","GET",cookie=first["cookie"])["status"],404)
+        self.assertEqual(request(base+"/versions/1","GET",cookie=first["cookie"])["status"],404)
+        self.assertEqual(unseal(email,keys,request(base,"GET",cookie=first["cookie"])["data"])["data"],{"text":"new"})
         self.assertEqual(request("logout","POST",{},first["cookie"])["status"],200)
         self.assertEqual(request("records","GET",cookie=first["cookie"])["status"],401)
 

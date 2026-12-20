@@ -25,9 +25,7 @@ def verify(path):
         if not {"users", "records", "sessions", "attempts"} <= found:
             raise RuntimeError("Not a Still database")
         return {"accounts": db.execute("SELECT count(*) FROM users").fetchone()[0],
-                "records": db.execute("SELECT count(*) FROM records").fetchone()[0],
-                "versions": db.execute("SELECT count(*) FROM record_versions").fetchone()[0]
-                if "record_versions" in found else 0}
+                "records": db.execute("SELECT count(*) FROM records").fetchone()[0]}
 
 
 def sync_directory(path):

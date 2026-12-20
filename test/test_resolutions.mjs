@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { resolutionCue, resolutionArchive, resolutionNote, resolutionPoints } from '../public/resolutions.js';
+import { defaults } from '../public/trackers.js';
+import { plotOptions } from '../public/carpet-palette.js';
+const records = {
+  'resolution:2026': {data:{text:'Take walks\n\n Leave space for music '}},
+  'resolution:2027': {data:{text:'<script>Stay curious</script>'}}
+};
+const clock = (month, day, y=2026) => new Date(y, month - 1, day, 12);
+const get = id => records[id]?.data;
+test('December invites writing for next year; any other month fills a missing current year', () => {
+  const absent = () => undefined;
+  assert.deepEqual(resolutionCue(absent, clock(12, 4)), {kind:'invitation',year:2027});
+  assert.deepEqual(resolutionCue(absent, clock(6, 9)), {kind:'invitation',year:2026});
+  assert.equal(resolutionCue(absent, clock(6, 9), '2026-06-30'), null);
+});
+test('reminders rotate through current-year notes on two days each week, never preview next year', () => {
+  const first = resolutionCue(get, clock(12, 7)), second = resolutionCue(get, clock(12, 10));
+  assert.equal(first.kind, 'reminder');
+  assert.equal(first.year, 2026);
+  assert.notEqual(first.text, second.text);
+  assert.equal(resolutionCue(get, clock(12, 8)), null);
+  assert.equal(resolutionCue(get, clock(1, 4, 2027)).text, records['resolution:2027'].data.text);
+});
+test('archive preserves prior years, ignores cleared notes and escapes user text', () => {
+  const archive = resolutionArchive({...records,'resolution:2025':{data:{text:''}}}, clock(12, 5));
+  assert.match(archive,/Resolutions for 2026/);
+  assert.doesNotMatch(archive,/Resolutions for 2025|<script>/);
+  assert.match(archive,/&lt;script&gt;/);
+  assert.doesNotMatch(resolutionNote(resolutionCue(get,clock(1,4,2027))), /<script>/);
+  assert.deepEqual(resolutionPoints('  write  \r\n\r\n read'), ['write','read']);
+});
+test('categorical defaults are recolored only for plots, preserving ordered and edited palettes', () => {
+  const reason = defaults.find(t => t.id === 'cry-reason');
+  const mood = defaults.find(t => t.id === 'mood');
+  const home = defaults.find(t => t.id === 'home');
+  assert.notDeepEqual(plotOptions(reason), reason.options);
+  assert.deepEqual(plotOptions(reason).map(o => o.label), reason.options.map(o => o.label));
+  assert.notDeepEqual(plotOptions(home),home.options);
+  assert.equal(plotOptions(mood), mood.options);
+  const custom = structuredClone(reason);
+  custom.options[0].color = '#000000';
+  assert.equal(plotOptions(custom), custom.options);
+});

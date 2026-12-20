@@ -1,3 +1,4 @@
+import { resolutionNote } from './resolutions.js';
 import { esc, dateLabel, button, icon, header, entryList } from "./components.js";
 import { journalArt } from "./journal-art.js";
 import { t as translate, locale } from "./i18n.js";
@@ -22,7 +23,8 @@ export function todayView({
   settings,
   entry,
   allEntries,
-  trackers
+  trackers,
+  cue
 }) {
   const d = dateKey(),
     e = entry(d),
@@ -42,5 +44,6 @@ export function todayView({
  </div>
  <div class="today-illumination" aria-hidden="true">${journalArt()}</div>
  </section>
+ ${resolutionNote(cue)}
  <div class="dashboard-grid"><section class="week-panel"><div class="section-title"><h2>${translate("This week")}</h2>${button(translate("Open journal") + " " + icon('arrow'), 'nav', 'ghost', 'data-route="archive"')}</div>${week(entry)}${observed.length ? '<div class="today-tags">' + observed.map(id => `<span class="tag">${esc(trackerName(trackers().find(t => t.id === id)) || id)} · ${esc(answerLabel(trackers().find(t => t.id === id), e.answers[id]))}</span>`).join('') + '</div>' : ''}</section><section class="recent-panel"><div class="section-title"><h2>${translate("Recent pages")}</h2></div>${recent.length ? entryList(recent) : `<div class="empty recent-empty">${icon('archive')}<p>${translate("No earlier entries yet.")}</p></div>`}</section></div>`;
 }

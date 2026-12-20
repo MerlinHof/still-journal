@@ -22,13 +22,7 @@ async () => {
   await Promise.all([first,second]);
   await v.sync();
   await v.remember();
-  const history=await v.listVersions(id);
-  same(history.versions.map(x=>x.revision),[1]);
-  same(await v.readVersion(id,1),{text:'prior observation'});
-  await v.restoreVersion(id,1);
-  await v.sync();
-  same(v.get(id),{text:'prior observation'});
-  same(await v.readVersion(id,2),{text:'latest observation'});
+  same(v.get(id),{text:'latest observation'});
 }
 """
 
@@ -60,7 +54,7 @@ def run():
                       const { Vault } = await import('/store.js');
                       const v = window.stillTest = new Vault(()=>{},()=>{});
                       if(!await v.resume())throw Error('Reload lost the active journal');
-                      if(v.get('entry:2026-03-15').text!=='prior observation')throw Error('Reload lost journal entry');
+                      if(v.get('entry:2026-03-15').text!=='latest observation')throw Error('Reload lost journal entry');
                     }""")
                     duplicate=context.new_page()
                     duplicate.goto(url+"/manifest.webmanifest")
@@ -76,7 +70,7 @@ def run():
                       const { Vault } = await import('/store.js');
                       const v = new Vault(()=>{},()=>{});
                       await v.open('runbook@example.test','long synthetic test password','login');
-                      if(v.get('entry:2026-03-15').text!=='prior observation')throw Error('Missing local copy');
+                      if(v.get('entry:2026-03-15').text!=='latest observation')throw Error('Missing local copy');
                       await v.set('entry:2026-03-15',{text:'offline observation'});
                       await v.lock();
                     }""")
@@ -129,7 +123,7 @@ def run():
                     browser.close()
             finally:
                 proc.terminate()
-    print("PASS: browser encrypted history, restore, single writer, offline reopening after logout, offline draft and resync, abandoned branch preservation and restore.")
+    print("PASS: browser encrypted sync, single writer, offline reopening after logout, offline draft and resync, abandoned branch preservation and restore.")
 
 if __name__=="__main__":
     run()
