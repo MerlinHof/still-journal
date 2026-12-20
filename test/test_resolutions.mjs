@@ -44,11 +44,13 @@ test('categorical defaults are recolored only for plots, preserving ordered and 
   assert.equal(plotOptions(custom), custom.options);
 });
 
-test('legacy notes open as individual goals; description is searchable and escaped', () => {
+test('legacy notes open as individual goals; goals are searchable and escaped, old notes stay in the record', () => {
   assert.deepEqual(resolutionGoals(records['resolution:2026'].data), [
     {title:'Take walks',note:''},{title:'Leave space for music',note:''}
   ]);
-  const structured = {'resolution:2026':{data:{goals:[{title:'Walk',note:'<morning>'}]}}};
-  assert.match(resolutionArchive(structured,clock(4,1),{query:'morning'}), /&lt;morning&gt;/);
+  const structured = {'resolution:2026':{data:{goals:[{title:'<Morning> walk',note:'retained private note'}]}}};
+  assert.match(resolutionArchive(structured,clock(4,1),{query:'morning'}), /&lt;Morning&gt; walk/);
+  assert.equal(resolutionGoals(structured['resolution:2026'].data)[0].note, 'retained private note');
+  assert.doesNotMatch(resolutionArchive(structured,clock(4,1)), /retained private note/);
   assert.match(resolutionArchive(structured,clock(4,1),{query:'sunset'}), /No matching resolutions/);
 });

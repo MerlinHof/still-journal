@@ -297,13 +297,10 @@ dialog::backdrop{background:color-mix(in srgb,#21172e 56%,transparent);backdrop-
 .resolution-goals{list-style:none;padding:0;margin:0}
 .resolution-goals li{padding:9px 0;overflow-wrap:anywhere}
 .resolution-goals li+li{border-top:1px solid var(--line)}
-.resolution-goals p{margin-top:3px;white-space:pre-wrap}
-.resolution-goal{min-width:0;margin:0;padding:12px clamp(13px,2vw,20px) 7px;border:1px solid var(--line);border-radius:calc(var(--radius) - 5px)}
-.resolution-goal legend{padding-inline:6px;color:var(--muted);font-size:13px;font-weight:600}
-.resolution-goal .field{margin-bottom:9px}
-.resolution-goal input,.resolution-goal textarea{display:block;width:100%}
-.resolution-goal textarea{min-height:90px}
-.resolution-goal [data-action=remove-goal]{margin-inline-start:-8px}
+.resolution-goal{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;min-width:0}
+.resolution-goal input{width:100%;min-height:var(--control)}
+.resolution-goal [data-action=remove-goal]{width:var(--control);padding:0;font-size:19px}
+#resolution-goal-fields{gap:7px}
 .privacy-setting{margin:12px 0;padding:12px 0;border-block:1px solid var(--line)}
 .privacy-setting span{flex:1;min-width:0}
 .privacy-setting small{display:block;font-weight:400}

@@ -49,10 +49,10 @@ export function resolutionArchive(records, now = new Date(), {query = '', editor
   const rows = years.map(y => {
     const goals = saved.get(y) || [];
     if (editor?.year === y) return resolutionForm(y, editor.goals);
-    if (needle && ![String(y), ...goals.flatMap(g => [g.title,g.note])].join(' ').toLocaleLowerCase(locale).includes(needle)) return '';
+    if (needle && ![String(y), ...goals.map(g => g.title)].join(' ').toLocaleLowerCase(locale).includes(needle)) return '';
     return `<section class="panel">
       <div class="section-title"><h2>${esc(title(y))}</h2>${button(goals.length ? t('Edit') : icon('plus') + t('Add a goal'), 'edit-resolution', goals.length ? 'ghost' : '', 'data-year="' + y + '"')}</div>
-      ${goals.length ? `<ul class="resolution-goals">${goals.map(goal => `<li><strong>${esc(goal.title)}</strong>${goal.note ? `<p class="muted">${esc(goal.note)}</p>` : ''}</li>`).join('')}</ul>` :
+      ${goals.length ? `<ul class="resolution-goals">${goals.map(goal => `<li>${esc(goal.title)}</li>`).join('')}</ul>` :
         `<p class="muted">${t('What would you like to make more room for?')}</p>`}
     </section>`;
   }).join('');
@@ -60,10 +60,10 @@ export function resolutionArchive(records, now = new Date(), {query = '', editor
 }
 
 export function resolutionGoalRow(goal, index) {
-  return `<fieldset class="resolution-goal"><legend>${t('Goal {number}', {number:index+1})}</legend>
-    <div class="field"><label for="goal-title-${index}">${t('Goal title')}</label><input id="goal-title-${index}" name="goal-title" value="${attr(goal.title)}"></div>
-    <div class="field"><label for="goal-note-${index}">${t('What makes this matter to you? (optional)')}</label><textarea id="goal-note-${index}" name="goal-note" rows="3">${esc(goal.note)}</textarea></div>
-    ${button(t('Remove goal'), 'remove-goal', 'ghost danger', 'data-index="' + index + '"')}</fieldset>`;
+  const label = t('Goal {number}', {number:index+1});
+  return `<div class="resolution-goal">
+    <input id="goal-title-${index}" name="goal-title" aria-label="${attr(label)}" placeholder="${attr(label)}" value="${attr(goal.title)}">
+    ${button('×', 'remove-goal', 'ghost danger', 'data-index="' + index + '" aria-label="' + attr(t('Remove goal {number}', {number:index+1})) + '"')}</div>`;
 }
 
 function resolutionForm(year, goals) {
