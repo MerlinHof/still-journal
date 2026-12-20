@@ -17,6 +17,7 @@ const dateLabel = s => dateObj(s).toLocaleDateString(locale(), {
 });
 const button = (label, action, cls = '', extra = '') => `<button type="button" class="button ${cls}" data-action="${action}" ${extra}>${label}</button>`;
 const iconPaths = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M7.5 3.5v3m9-3v3m-13 3.5h17M8 14h2m4 0h2m-8 3h2"/>',
   feather: '<path d="M4 20c4-5 8-9 13-13m-9 9c-2-4 .2-9 4.5-11.2A17 17 0 0 1 21 3c0 3-1 6-2.7 8.5C16 15 13 16 8 16Z"/>',
   moon: '<path d="M17.3 14.4A8 8 0 0 1 8.9 5a8.6 8.6 0 1 0 10.6 12.6c.8-1.1 1.4-2.3 1.6-3.6a8.1 8.1 0 0 1-3.8.4Z"/><path d="M17.5 4v5m-2.5-2.5h5"/>',

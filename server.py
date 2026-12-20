@@ -37,7 +37,7 @@ FILES = {"/": "index.html", **{"/" + name: name for name in [
     "index.html", "app.js", "store.js", "trackers.js", "insights.js", "styles.css",
     "insight-charts.js", "insight-charts.css", "carpet.js", "carpet-palette.js", "carpet.css", "select-ui.js", "journal-art.js", "i18n.js", "tracker-language.js",
     "components.js", "motion.js", "home.js", "ritual.js", "check-in.js", "reflection.js", "resolutions.js", "cover.css",
-    "manifest.webmanifest", "sw.js", "icon.png", "icon-512.png", "cover.jpg"
+    "manifest.webmanifest", "sw.js", "icon.png", "icon-512.png", "favicon.svg", "cover.jpg"
 ]}}
 STATUS = {200:"OK",400:"Bad Request",401:"Unauthorized",403:"Forbidden",404:"Not Found",
           405:"Method Not Allowed",409:"Conflict",413:"Payload Too Large",

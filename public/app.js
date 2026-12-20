@@ -1,4 +1,4 @@
-import { resolutionId, resolutionCue, resolutionArchive, resolutionForm, resolutionTitle } from "./resolutions.js";
+import { resolutionId, resolutionCue, resolutionArchive, resolutionGoals, resolutionGoalRow, resolutionTitle } from "./resolutions.js";
 import { insightsView } from "./reflection.js";
 import { ritualView } from "./check-in.js";
 import { todayView } from "./home.js";
@@ -26,6 +26,7 @@ let route = 'today',
   plotGroup = 'highlights',
   plotSort = 'order',
   archiveMode = 'timeline',
+  resolutionEditor = null,
   focus = false,
   authMode = 'login',
   status = 'Opening…',
@@ -113,7 +114,7 @@ function report(s) {
 }
 function makeVault() {
   return new Vault(report, () => {
-    if (vaultReady && vault?.user && ['today', 'plots', 'archive', 'insights'].includes(route) && !document.activeElement?.matches('input,textarea,select') && !modal.open) render();
+    if (vaultReady && vault?.user && !(route === 'archive' && archiveMode === 'resolutions' && resolutionEditor) && ['today', 'plots', 'archive', 'insights'].includes(route) && !document.activeElement?.matches('input,textarea,select') && !modal.open) render();
   });
 }
 function auth() {
@@ -335,7 +336,7 @@ function searchEntries() {
 }
 function archive() {
   const arr = archiveMode === 'timeline' ? searchEntries() : [];
-  return header(translate("Your journal"), '', button(icon('calendar') + translate("Choose a date"), 'choose-date')) + `<div class="filters">${archiveMode === 'resolutions' ? '' : `<input id="search" type="search" placeholder="${esc(translate('Search your journal'))}" value="${attr(query)}">`}<select id="archive-mode" aria-label="${esc(translate("Journal view"))}"><option value="timeline" ${archiveMode === 'timeline' ? 'selected' : ''}>${translate("Timeline")}</option><option value="calendar" ${archiveMode === 'calendar' ? 'selected' : ''}>${translate("Calendar")}</option><option value="chapters" ${archiveMode === 'chapters' ? 'selected' : ''}>${translate("Life chapters")}</option><option value="letters" ${archiveMode === 'letters' ? 'selected' : ''}>${translate("Future letters")}</option><option value="resolutions" ${archiveMode === 'resolutions' ? 'selected' : ''}>${translate("New Year’s resolutions")}</option><option value="trash" ${archiveMode === 'trash' ? 'selected' : ''}>${translate("Trash")}</option></select></div>${archiveMode === 'calendar' ? calendar() : archiveMode === 'chapters' ? chapters() : archiveMode === 'letters' ? letters() : archiveMode === 'trash' ? trashView() : archiveMode === 'resolutions' ? resolutionArchive(vault.records) : `<div class="entry-list" id="entries">${entryList(arr)}</div>`}`;
+  return header(translate("Your journal"), '', button(icon('calendar') + translate("Choose a date"), 'choose-date')) + `<div class="filters"><input id="search" type="search" placeholder="${esc(translate('Search your journal'))}" value="${attr(query)}"><select id="archive-mode" aria-label="${esc(translate("Journal view"))}"><option value="timeline" ${archiveMode === 'timeline' ? 'selected' : ''}>${translate("Timeline")}</option><option value="calendar" ${archiveMode === 'calendar' ? 'selected' : ''}>${translate("Calendar")}</option><option value="chapters" ${archiveMode === 'chapters' ? 'selected' : ''}>${translate("Life chapters")}</option><option value="letters" ${archiveMode === 'letters' ? 'selected' : ''}>${translate("Future letters")}</option><option value="resolutions" ${archiveMode === 'resolutions' ? 'selected' : ''}>${translate("New Year’s resolutions")}</option><option value="trash" ${archiveMode === 'trash' ? 'selected' : ''}>${translate("Trash")}</option></select></div>${archiveMode === 'calendar' ? calendar() : archiveMode === 'chapters' ? chapters() : archiveMode === 'letters' ? letters() : archiveMode === 'trash' ? trashView() : archiveMode === 'resolutions' ? `<div class="stack" id="resolution-entries">${resolutionArchive(vault.records, new Date(), {query,editor:resolutionEditor,locale:locale()})}</div>` : `<div class="entry-list" id="entries">${entryList(arr)}</div>`}`;
 }
 function trashView() {
   const items = Object.entries(vault.records).filter(([id, r]) => id.startsWith('entry:') && r.data.deleted);
@@ -523,8 +524,8 @@ function download(name, type, content) {
 }
 function exportMarkdown() {
   const pages = allEntries().reverse().map(e => '# ' + e.date + '\n\n' + Object.entries(e.answers || {}).map(([id, v]) => '- ' + (trackers().find(t => t.id === id)?.name || id) + ': ' + v).join('\n') + '\n\n## Reflection\n' + e.reflection + '\n\n## Journal\n' + e.text + '\n\n## Memory\n' + e.memory + '\n\n## Intention\n' + e.intention).join('\n\n---\n\n');
-  const resolutions = Object.entries(vault.records).filter(([id, row]) => /^resolution:\d{4}$/.test(id) && row.data?.text)
-    .sort(([a],[b]) => a.localeCompare(b)).map(([id,row]) => '# ' + resolutionTitle(Number(id.slice(11))) + '\n\n' + row.data.text);
+  const resolutions = Object.entries(vault.records).filter(([id, row]) => /^resolution:\d{4}$/.test(id) && resolutionGoals(row.data).length)
+    .sort(([a],[b]) => a.localeCompare(b)).map(([id,row]) => '# ' + resolutionTitle(Number(id.slice(11))) + '\n\n' + resolutionGoals(row.data).map(g => '## ' + g.title + (g.note ? '\n\n' + g.note : '')).join('\n\n'));
   return [pages, ...resolutions].filter(Boolean).join('\n\n---\n\n');
 }
 async function addAttachment(file) {
@@ -579,34 +580,69 @@ async function addAttachment(file) {
   reader.readAsDataURL(file);
 }
 function editResolution(year) {
-  const owner = vault, id = resolutionId(year), original = owner.get(id);
   if (!Number.isInteger(year) || year < 1000 || year > 9999) return;
-  showModal(resolutionTitle(year), resolutionForm(year, original?.text || ''));
-  $('#resolution-form').onsubmit = async event => {
-    event.preventDefault();
-    const form = event.currentTarget, field = form.elements.text;
-    const message = form.querySelector('.error');
-    const text = field.value.trim();
-    if (!text) {
-      message.textContent = t('Write a thought, or use Remove resolutions.');
-      field.focus();
-      return;
-    }
-    const save = form.querySelector('[type=submit]');
-    save.disabled = true;
-    try {
-      if (vault !== owner || owner.get(id) !== original) throw Error('This note changed on another device. Reopen it before editing.');
-      await owner.set(id, {text});
-      if (vault === owner && form.isConnected) {
-        modal.close();
-        render();
-      }
-    } catch (error) {
-      message.textContent = t(error.message);
-      save.disabled = false;
-    }
-  };
+  const original = vault.get(resolutionId(year)), goals = resolutionGoals(original);
+  resolutionEditor = {year, original, goals: goals.length ? structuredClone(goals) : [{title:'',note:''}]};
+  route = 'archive';
+  archiveMode = 'resolutions';
+  render();
+  $('#goal-title-0')?.focus();
 }
+function updateGoalFields(focusIndex) {
+  $('#resolution-goal-fields').innerHTML = resolutionEditor.goals.map(resolutionGoalRow).join('');
+  if (focusIndex != null) ($('#goal-title-' + focusIndex) || $('[data-action="add-goal"]'))?.focus();
+}
+function captureGoals() {
+  const form = $('#resolution-form');
+  if (!form || !resolutionEditor) return;
+  resolutionEditor.goals = [...form.querySelectorAll('.resolution-goal')].map(row => ({
+    title:row.querySelector('input').value, note:row.querySelector('textarea').value
+  }));
+}
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.id !== 'resolution-form' || !resolutionEditor || !vaultReady) return;
+  event.preventDefault();
+  captureGoals();
+  const editor = resolutionEditor, owner = vault, id = resolutionId(editor.year);
+  const message = form.querySelector('.error');
+  const needsTitle = editor.goals.findIndex(g => !g.title.trim() && g.note.trim());
+  if (needsTitle !== -1) {
+    message.textContent = t('Give this goal a title.');
+    $('#goal-title-' + needsTitle)?.focus();
+    return;
+  }
+  const goals = editor.goals.map(g => ({title:g.title.trim(),note:g.note.trim()})).filter(g => g.title);
+  if (!goals.length && !resolutionGoals(editor.original).length) {
+    message.textContent = t('Add at least one goal.');
+    $('#goal-title-0')?.focus();
+    return;
+  }
+  const save = form.querySelector('[type=submit]');
+  save.disabled = true;
+  try {
+    if (owner.get(id) !== editor.original || owner.conflicts[id]) throw Error('This note changed on another device. Reopen it before editing.');
+    const saved = {goals,text:goals.map(g => g.title).join('\n')};
+    try {
+      await owner.set(id, saved);
+    } catch (error) {
+      // A retry after a failed device write can still save our own staged edit.
+      if (JSON.stringify(owner.get(id)) === JSON.stringify(saved)) editor.original = owner.get(id);
+      throw error;
+    }
+    if (vault === owner && resolutionEditor === editor) {
+      resolutionEditor = null;
+      if (route === 'archive' && archiveMode === 'resolutions') {
+        query = '';
+        render();
+        $(`[data-action="edit-resolution"][data-year="${editor.year}"]`)?.focus({preventScroll:true});
+      }
+    }
+  } catch (error) {
+    message.textContent = t(error.message);
+    save.disabled = false;
+  }
+});
 function recordForm(kind, id) {
   const old = id ? vault.get(id) : null;
   showModal(kind === 'chapter' ? translate("Life chapter") : translate("Letter to your future self"), `<form id="record-form"><div class="field"><label>${translate("Title")}</label><input name="title" required value="${attr(old?.title || '')}"></div>${kind === 'chapter' ? `<div class="field"><label>${translate("Start date")}</label><input name="start" type="date" required value="${attr(old?.start || dateKey())}"></div><div class="field"><label>${translate("End date (optional)")}</label><input name="end" type="date" value="${attr(old?.end || '')}"></div><label>${translate("Description")}</label><textarea name="description">${esc(old?.description || '')}</textarea>` : `<div class="field"><label>${translate("Open on")}</label><input type="date" name="open" min="${dateKey()}" required></div><label>${translate("Your letter")}</label><textarea name="text" required></textarea><p class="muted small">${translate("The date is a gentle seal in the interface, not a cryptographic time lock.")}</p>`}<button type="submit" class="button primary">${translate("Save")}</button></form>`);
@@ -662,6 +698,7 @@ document.addEventListener('click', async ev => {
         window.scrollTo(0, 0);
         break;
       case 'view-resolutions':
+        query = '';
         route = 'archive';
         archiveMode = 'resolutions';
         render();
@@ -670,16 +707,25 @@ document.addEventListener('click', async ev => {
       case 'edit-resolution':
         editResolution(Number(b.dataset.year));
         break;
-      case 'remove-resolution': {
-        const y = Number(b.dataset.year);
-        showModal(resolutionTitle(y), `<div class="stack"><p>${t('Remove the resolutions for this year?')}</p><div class="row">${button(t('Cancel'), 'edit-resolution', 'ghost', 'data-year="' + y + '"')}${button(t('Remove resolutions'), 'confirm-remove-resolution', 'danger', 'data-year="' + y + '"')}</div></div>`);
+      case 'add-goal':
+        captureGoals();
+        resolutionEditor.goals.push({title:'',note:''});
+        updateGoalFields(resolutionEditor.goals.length - 1);
+        break;
+      case 'remove-goal': {
+        captureGoals();
+        const index = Number(b.dataset.index);
+        resolutionEditor.goals.splice(index, 1);
+        updateGoalFields(Math.min(index, resolutionEditor.goals.length - 1));
         break;
       }
-      case 'confirm-remove-resolution':
-        await vault.set(resolutionId(Number(b.dataset.year)), {text: ''});
-        modal.close();
+      case 'cancel-resolutions': {
+        const year = resolutionEditor.year;
+        resolutionEditor = null;
         render();
+        $(`[data-action="edit-resolution"][data-year="${year}"]`)?.focus({preventScroll:true});
         break;
+      }
       case 'snooze-resolution': {
         const later = new Date();
         later.setDate(later.getDate() + 21);
@@ -1093,6 +1139,7 @@ document.addEventListener('click', async ev => {
         plotGroup = 'highlights';
         plotSort = 'order';
         archiveMode = 'timeline';
+        resolutionEditor = null;
         auth();
         break;
     }
@@ -1104,7 +1151,9 @@ document.addEventListener('click', async ev => {
 document.addEventListener('input', ev => {
   const x = ev.target;
   if (!vaultReady || !vault?.user) return;
-  if (x.dataset.field) {
+  if (x.closest('#resolution-form')) {
+    captureGoals();
+  } else if (x.dataset.field) {
     updateEntry({
       [x.dataset.field]: x.value
     });
@@ -1118,6 +1167,7 @@ document.addEventListener('input', ev => {
     query = x.value;
     const arr = searchEntries();
     if ($('#entries')) $('#entries').innerHTML = entryList(arr);
+    if ($('#resolution-entries') && !resolutionEditor) $('#resolution-entries').innerHTML = resolutionArchive(vault.records, new Date(), {query,locale:locale()});
   } else if (x.id === 'display-name') setSettings({
     name: x.value
   });

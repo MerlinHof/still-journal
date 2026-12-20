@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolutionCue, resolutionArchive, resolutionNote, resolutionPoints } from '../public/resolutions.js';
+import { resolutionCue, resolutionArchive, resolutionNote, resolutionPoints, resolutionGoals } from '../public/resolutions.js';
 import { defaults } from '../public/trackers.js';
 import { plotOptions } from '../public/carpet-palette.js';
 const records = {
@@ -42,4 +42,13 @@ test('categorical defaults are recolored only for plots, preserving ordered and 
   const custom = structuredClone(reason);
   custom.options[0].color = '#000000';
   assert.equal(plotOptions(custom), custom.options);
+});
+
+test('legacy notes open as individual goals; description is searchable and escaped', () => {
+  assert.deepEqual(resolutionGoals(records['resolution:2026'].data), [
+    {title:'Take walks',note:''},{title:'Leave space for music',note:''}
+  ]);
+  const structured = {'resolution:2026':{data:{goals:[{title:'Walk',note:'<morning>'}]}}};
+  assert.match(resolutionArchive(structured,clock(4,1),{query:'morning'}), /&lt;morning&gt;/);
+  assert.match(resolutionArchive(structured,clock(4,1),{query:'sunset'}), /No matching resolutions/);
 });

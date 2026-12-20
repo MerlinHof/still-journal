@@ -54,23 +54,52 @@ def run():
                     a.locator("#new-password").fill(PASSWORD)
                     a.get_by_role("button",name="Create account",exact=True).click()
                     expect(a.locator(".resolution-note h2")).to_have_text("Resolutions for 2027")
-                    a.get_by_role("button",name="Write a note",exact=True).click()
-                    a.locator("#resolution-text").fill("Take a long walk\nLeave space for music")
+                    a.get_by_role("button",name="Add a goal",exact=True).click()
+                    expect(a.locator("#search")).to_be_visible()
+                    expect(a.locator("dialog[open]")).to_have_count(0)
+                    a.locator("#goal-title-0").fill("Take a long walk")
+                    a.locator("#goal-note-0").fill("Leave the phone at home.")
+                    a.locator("#resolution-form").get_by_role("button",name="Add a goal",exact=True).click()
+                    a.locator("#goal-title-1").fill("Leave space for music")
                     with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
                         a.get_by_role("button",name="Save",exact=True).click()
                     sign_in(b)
-                    expect(b.locator(".resolution-note")).to_have_count(0)  # December note exists; no 2026 reminder
+                    expect(b.locator(".resolution-note")).to_have_count(0)
                     b.get_by_role("button",name="Journal",exact=True).click()
                     b.locator("#archive-mode").select_option("resolutions")
-                    expect(b.locator(".resolution-points li")).to_have_text(["Take a long walk","Leave space for music"])
+                    expect(b.locator(".resolution-goals strong")).to_have_text(["Take a long walk","Leave space for music"])
+                    b.locator("#search").fill("phone")
+                    expect(b.locator(".resolution-goals p")).to_have_text("Leave the phone at home.")
+                    b.locator("#search").fill("nonsense query")
+                    expect(b.get_by_text("No matching resolutions.")).to_be_visible()
+                    b.locator("#search").clear()
                     b.locator("button[data-action='edit-resolution'][data-year='2027']").click()
-                    expect(b.locator("#resolution-text")).to_have_value("Take a long walk\nLeave space for music")
-                    assert b.evaluate("getComputedStyle(document.querySelector('dialog'), '::backdrop').backgroundColor") != "rgba(16, 33, 24, 0.55)"
-                    b.keyboard.press("Escape")
+                    expect(b.locator("#goal-title-1")).to_have_value("Leave space for music")
+                    b.get_by_role("button",name="Remove goal",exact=True).first.click()
+                    expect(b.locator("#goal-title-0")).to_have_value("Leave space for music")
+                    b.get_by_role("button",name="Cancel",exact=True).click()
+                    expect(b.locator(".resolution-goals strong")).to_have_count(2)
                     b.evaluate("globalThis.stillDate='2027-01-04T12:00:00'")
                     b.get_by_role("button",name="Today",exact=True).click()
                     expect(b.locator(".resolution-note h2")).to_have_text("A note from your earlier self")
                     assert b.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    a.get_by_role("button",name="Today",exact=True).click()
+                    a.get_by_role("button",name="Just write",exact=True).click()
+                    assert a.locator(".ritual").bounding_box()["width"] == 725
+                    metrics = a.locator(".writing").evaluate("""el => {
+                         const s=getComputedStyle(el), rule=parseFloat(s.lineHeight);
+                         return {width:el.clientWidth, height:el.clientHeight,
+                           bottom:parseFloat(s.paddingTop)+7*rule-4};
+                    }""")
+                    assert metrics["height"] - metrics["bottom"] >= 8
+                    assert abs(a.locator(".ritual-stages").bounding_box()["width"] - metrics["width"]) <= 1
+                    assert abs(a.locator(".progress").bounding_box()["width"] - metrics["width"]) <= 1
+                    assert (a.request.get(url+"/favicon.svg")).ok
+                    b.get_by_role("button",name="Journal",exact=True).click()
+                    b.get_by_role("button",name="Choose a date").click()
+                    expect(b.get_by_role("dialog")).to_be_visible()
+                    assert b.get_by_role("dialog").bounding_box()["width"] <= 390
+                    b.keyboard.press("Escape")
                     a.get_by_role("button",name="Settings",exact=True).click()
                     with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
                         a.locator("#lock-on-reload").check()

@@ -125,7 +125,7 @@ form,.field{display:grid;gap:10px}
 .entry-card h3{margin:5px 0}
 .entry-card p,.journal-excerpt{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
 /* Ritual opens directly onto the page. */
-.ritual{width:100%;max-width:650px;margin:0 auto}
+.ritual{width:100%;max-width:725px;margin:0 auto}
 .ritual-body{padding-block:17px}
 .ritual .step-header .button{margin-inline-start:-8px}
 .progress{height:3px;background:var(--soft);border-radius:4px;overflow:hidden;margin:12px 0 15px}
@@ -147,7 +147,15 @@ form,.field{display:grid;gap:10px}
 .keyboard-hint{text-align:end;margin-top:8px}
 .prompt-actions{justify-content:center;margin:0 0 10px}
 .ritual-bottom{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-top:19px;border-top:1px solid var(--line);padding-top:12px}
-.writing{--rule:39px;display:block;padding:0 3px;min-height:calc(var(--rule) * 7);font:21px/var(--rule) var(--serif);border:0;border-radius:0;background:repeating-linear-gradient(transparent 0 calc(var(--rule) - 5px),var(--line) calc(var(--rule) - 5px) calc(var(--rule) - 4px),transparent calc(var(--rule) - 4px) var(--rule));background-attachment:local;background-origin:content-box;background-clip:content-box}
+.writing{
+ --rule:39px;--rule-top:8px;
+ display:block;padding:var(--rule-top) 3px calc(var(--rule-top) + 2px);
+ min-height:calc(var(--rule) * 7 + var(--rule-top) * 2 + 2px);
+ font:21px/var(--rule) var(--serif);border:0;border-radius:0;
+ background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rule) - 5px),var(--line) calc(var(--rule) - 5px) calc(var(--rule) - 4px),transparent calc(var(--rule) - 4px) var(--rule));
+ background-origin:padding-box;background-clip:padding-box;background-position:0 var(--rule-top);
+ background-attachment:local;
+}
 .writing:focus,.writing:focus-visible{outline:none;box-shadow:none}
 .focus-mode .sidebar{display:none}
 .focus-mode .layout{display:block}
@@ -185,8 +193,18 @@ form,.field{display:grid;gap:10px}
 .password-field .password-toggle{position:absolute;inset-inline-end:5px;top:50%;translate:0 -50%;width:34px;height:34px;min-height:0;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:9px;background:linear-gradient(144deg,var(--paper),var(--shelf));color:var(--muted)}
 .password-toggle:hover{border-color:var(--line);color:var(--ink)}
 .password-toggle svg{width:18px;height:18px;display:block}
-dialog{width:min(91vw,610px);max-height:90dvh;overflow:auto;padding:var(--panel-pad);border:1px solid var(--line);border-radius:var(--radius);background:var(--paper);color:var(--ink);box-shadow:var(--shadow)}
-dialog.wide-modal{width:min(94vw,1050px)}
+dialog{
+ width:min(calc(100% - 32px),760px);max-height:min(90dvh,calc(100% - 32px));overflow:auto;
+ padding:clamp(20px,3vw,36px);border:1px solid var(--line);border-radius:var(--radius);
+ background:linear-gradient(145deg,var(--paper),color-mix(in srgb,var(--paper) 82%,var(--shelf)));
+ color:var(--ink);box-shadow:0 24px 80px #170f2450;overscroll-behavior:contain;
+}
+dialog.wide-modal{width:min(calc(100% - 32px),1100px)}
+dialog>.section-title{padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:20px;align-items:center}
+dialog>.section-title h2{flex:1;min-width:0;overflow-wrap:anywhere}
+dialog>.section-title .button{width:var(--control);padding:0;border-color:var(--line);font-size:20px}
+dialog form .field>input:not([type=checkbox],[type=radio],[type=color],[type=file]),dialog form .field>textarea{width:100%}
+dialog form>textarea{display:block;min-height:145px;margin-block:6px 14px}
 dialog::backdrop{background:color-mix(in srgb,#21172e 56%,transparent);backdrop-filter:blur(4px)}
 #toast{display:none;position:fixed;z-index:12;right:16px;bottom:17px;max-width:min(370px,calc(100vw - 32px));padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:13px}
 #toast.visible{display:block}
@@ -276,11 +294,16 @@ dialog::backdrop{background:color-mix(in srgb,#21172e 56%,transparent);backdrop-
 .resolution-mark{flex:none;display:grid;place-items:center;width:39px;height:39px;border-radius:13px;background:var(--paper);color:var(--accent);box-shadow:var(--shadow)}
 .resolution-mark svg{width:20px;height:20px}
 .resolution-actions{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
-.resolution-archive .panel{border-inline-start:3px solid color-mix(in srgb,var(--accent) 32%,var(--line))}
-.resolution-points{margin:0;padding-inline-start:1.2em;overflow-wrap:anywhere}
-.resolution-points li{padding:.2em 0;white-space:pre-wrap}
-.resolution-points li::marker{color:var(--accent)}
-#resolution-text{resize:vertical;min-height:145px;background:linear-gradient(132deg,var(--paper),color-mix(in srgb,var(--soft) 33%,var(--paper)))}
+.resolution-goals{list-style:none;padding:0;margin:0}
+.resolution-goals li{padding:9px 0;overflow-wrap:anywhere}
+.resolution-goals li+li{border-top:1px solid var(--line)}
+.resolution-goals p{margin-top:3px;white-space:pre-wrap}
+.resolution-goal{min-width:0;margin:0;padding:12px clamp(13px,2vw,20px) 7px;border:1px solid var(--line);border-radius:calc(var(--radius) - 5px)}
+.resolution-goal legend{padding-inline:6px;color:var(--muted);font-size:13px;font-weight:600}
+.resolution-goal .field{margin-bottom:9px}
+.resolution-goal input,.resolution-goal textarea{display:block;width:100%}
+.resolution-goal textarea{min-height:90px}
+.resolution-goal [data-action=remove-goal]{margin-inline-start:-8px}
 .privacy-setting{margin:12px 0;padding:12px 0;border-block:1px solid var(--line)}
 .privacy-setting span{flex:1;min-width:0}
 .privacy-setting small{display:block;font-weight:400}
