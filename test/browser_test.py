@@ -70,7 +70,7 @@ def run(screenshots):
                 page.get_by_role("heading",name="Welcome back.").wait_for();shot("login")
                 def sky(layer):
                     return page.locator(f"{layer} #sky stop").first.evaluate("el=>getComputedStyle(el).stopColor")
-                assert sky(".auth-illumination") == "rgb(184, 164, 199)"
+                assert sky(".auth-illumination") == "rgb(184, 197, 172)"
                 if not screenshots:
                     page.get_by_role("button",name="Create account",exact=True).click()
                     page.locator("#first-name").fill("Alex")
@@ -85,7 +85,7 @@ def run(screenshots):
                 page.locator("#display-name").fill("Alex")
                 page.get_by_role("button",name="Today",exact=True).click()
                 page.wait_for_timeout(800);shot("today")
-                assert sky(".today-illumination") == "rgb(184, 164, 199)"
+                assert sky(".today-illumination") == "rgb(184, 197, 172)"
                 def stable_cover(p,completed):
                     cover=p.locator(".today-cover")
                     assert cover.get_attribute("data-completed")==str(completed).lower()

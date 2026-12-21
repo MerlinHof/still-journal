@@ -89,7 +89,7 @@ Set `DISABLE_REGISTRATION=1` after creating your accounts if you don't want more
 
 In **Settings → Daily trackers**, turn a question off to stop asking it while keeping its history and chart. To remove it altogether, open **Edit → Delete tracker** and confirm. This removes its answers, private tracker notes and chart from the journal, including trashed entries. Dependent questions are turned off without deleting their history. Previously downloaded files and outside backups are not changed.
 
-Still’s light theme pairs warm paper and plum ink with a dawn illustration. Dark mode retains the original twilight scene. Choose either theme or follow your device in Settings.
+Still’s light theme pairs ivory paper and moss ink with a lake illustration in the same palette. Dark mode retains the original twilight scene. Choose either theme or follow your device in Settings.
 
 In **Journal → New Year’s resolutions**, keep one goal per line; edits save automatically to your encrypted journal. Today keeps next year’s goals within reach all December, and dismissing the banner hides it for the rest of that day. Outside December, Today offers this year’s goals if you haven’t written any yet. During the year, Still occasionally resurfaces one line in Today; there are no notifications or progress scores. Today also shows a rolling seven-day strip on both mobile and desktop, and an occasional Saturday prompt for future letters, chapters, or looking back. December stays focused on resolutions.
 

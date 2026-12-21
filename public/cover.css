@@ -88,44 +88,45 @@
 @keyframes ripple{to{opacity:.43;translate:9px 0}}
 @keyframes shimmer{to{opacity:.65}}
 
-
-/* Same lake at dawn: keep the warm illustration, not a dark card on a light page. */
+/* A bookplate illustration: ink and paper also supply the interface palette. */
 :root:not([data-theme=dark]) :is(.today-cover,.auth-photo){
- --scene-sky-top:#b8a4c7;--scene-sky-mid:#ddacc1;--scene-sky-peach:#f7c4ae;
- --scene-sky-gold:#ffdda0;--scene-sky-edge:#f3b39e;
- --scene-water-top:#f9cbb0;--scene-water-mid:#d89fac;--scene-water-bottom:#ad849f;
- --scene-halo-center:#fff3bf;--scene-halo-edge:#ffd0a6;--scene-disc:#fff8ce;
- --scene-ridge-far:#d49e9f;--scene-ridge-mid:#bd8da1;--scene-ridge-near:#987b9b;
- --scene-ridge-shore:#7c6a89;--scene-bank:#71607d;--scene-foreground:#5b4b6a;
- --scene-birds:#675070;
- background:#f7dcc6;color:#38283e;
+ --scene-sky-top:#b8c5ac;--scene-sky-mid:#d9dfc6;--scene-sky-peach:#eee9ce;
+ --scene-sky-gold:#f0e2b9;--scene-sky-edge:#e5dfbf;
+ --scene-water-top:#e3ddba;--scene-water-mid:#bbc7ac;--scene-water-bottom:#7d9a85;
+ --scene-halo-center:#f5e1a3;--scene-halo-edge:#f3e7b5;--scene-disc:#f7e5a9;
+ --scene-ridge-far:#b6c4a6;--scene-ridge-mid:#92ab91;--scene-ridge-near:#728e79;
+ --scene-ridge-shore:#577562;--scene-bank:#486655;--scene-foreground:#355744;
+ --scene-birds:#50705c;
+ --cover-paper:#f2f1e4;
+ background:var(--cover-paper);color:var(--ink);
 }
-:root:not([data-theme=dark]) :is(.today-illumination,.auth-illumination) .stars{opacity:0}
+:root:not([data-theme=dark]) .today-cover{box-shadow:0 12px 30px #283e2e12}
+:root:not([data-theme=dark]) :is(.today-illumination,.auth-illumination) .stars{visibility:hidden}
 :root:not([data-theme=dark]) .today-illumination:after{
- background:linear-gradient(90deg,#fff0d9 0%,#fff0dfed 37%,#fff0dfb8 56%,#fff0df00 83%);
+ background:linear-gradient(90deg,var(--cover-paper) 11%,#f2f1e4fa 33%,#f2f1e4cb 48%,#f2f1e437 67%,transparent 84%);
 }
 :root:not([data-theme=dark]) .today-copy .eyebrow{color:var(--accent)}
 :root:not([data-theme=dark]) .today-actions .button.primary{
- color:#fff;background:var(--accent);box-shadow:0 4px 16px #63375226;
+ color:var(--accent-ink);background:linear-gradient(145deg,#42654f,#304f3e);box-shadow:0 4px 12px #29413326;
 }
 :root:not([data-theme=dark]) .today-actions .button.ghost{
- color:var(--ink);background:#fffaf4bf;border-color:#946a793d;
+ color:var(--ink);background:#fffdf6b3;border-color:#53695742;
 }
 :root:not([data-theme=dark]) .today-actions button:focus-visible{outline-color:var(--accent)}
 @media(hover:hover) and (pointer:fine){
- :root:not([data-theme=dark]) .today-actions .button.primary:hover:enabled{background:#653b57}
+ :root:not([data-theme=dark]) .today-actions .button.primary:hover:enabled{background:#294936}
  :root:not([data-theme=dark]) .today-actions .button.ghost:hover:enabled{background:var(--paper)}
 }
 :root:not([data-theme=dark]) .auth-illumination:after{
- background:linear-gradient(0deg,#fff0d9 0%,#fff0d9e8 27%,#fff0d900 69%);
+ background:linear-gradient(0deg,var(--cover-paper) 0%,#f2f1e4ef 24%,#f2f1e43a 53%,transparent 66%);
 }
 @container(max-width:620px){
  :root:not([data-theme=dark]) .today-illumination:after{
-  background:linear-gradient(0deg,#fff0d9 8%,#fff0d9f7 43%,#fff0d9a8 65%,#fff0d900 92%);
+  background:linear-gradient(0deg,var(--cover-paper) 27%,#f2f1e4fc 42%,#f2f1e4d9 55%,#f2f1e42b 73%,transparent 89%);
  }
 }
 @media(max-width:760px){
  :root:not([data-theme=dark]) .auth-illumination:after{
-  background:linear-gradient(90deg,#fff0d9 0%,#fff0d9eb 49%,#fff0d900 97%);
+  background:linear-gradient(90deg,var(--cover-paper) 8%,#f2f1e4eb 46%,#f2f1e44d 78%,transparent);
  }
 }
