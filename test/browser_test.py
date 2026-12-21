@@ -70,7 +70,7 @@ def run(screenshots):
                 page.get_by_role("heading",name="Welcome back.").wait_for();shot("login")
                 def sky(layer):
                     return page.locator(f"{layer} #sky stop").first.evaluate("el=>getComputedStyle(el).stopColor")
-                assert sky(".auth-illumination") == "rgb(184, 197, 172)"
+                assert sky(".auth-illumination") == "rgb(145, 170, 149)"
                 if not screenshots:
                     page.get_by_role("button",name="Create account",exact=True).click()
                     page.locator("#first-name").fill("Alex")
@@ -85,7 +85,7 @@ def run(screenshots):
                 page.locator("#display-name").fill("Alex")
                 page.get_by_role("button",name="Today",exact=True).click()
                 page.wait_for_timeout(800);shot("today")
-                assert sky(".today-illumination") == "rgb(184, 197, 172)"
+                assert sky(".today-illumination") == "rgb(145, 170, 149)"
                 def stable_cover(p,completed):
                     cover=p.locator(".today-cover")
                     assert cover.get_attribute("data-completed")==str(completed).lower()
@@ -108,6 +108,26 @@ def run(screenshots):
                     p.locator("body").evaluate("e=>e.style.removeProperty('zoom')")
                     p.set_viewport_size({"width":1440,"height":1000})
                     p.evaluate("window.scrollTo(0,0)")
+                # Enter from outside at the arrow edge, then hold the pointer still.
+                # The primary action may change color, not paint layer or hit target.
+                action=page.locator('.today-actions .primary')
+                page.mouse.move(1,1)
+                action.scroll_into_view_if_needed()
+                rect=action.bounding_box()
+                paint=lambda: action.evaluate("""e=>{
+                    const s=getComputedStyle(e), arrow=e.querySelector('svg');
+                    return [s.backgroundColor,s.backgroundImage,s.boxShadow,getComputedStyle(arrow).translate];
+                }""")
+                rest=paint()
+                x,y=rect['x']+rect['width']-8,rect['y']+rect['height']/2
+                page.mouse.move(x,y)
+                for _ in range(10):
+                    colors=paint()
+                    assert colors[1:]==rest[1:] and colors[1]=='none',colors
+                    assert action.bounding_box()==rect
+                    assert action.evaluate('(e,[x,y])=>e.contains(document.elementFromPoint(x,y))',[x,y])
+                    page.wait_for_timeout(24)
+                assert paint()[0]!=rest[0]
                 stable_cover(page,False)
                 assert page.locator(".topline").count()==0
                 page.get_by_role("button",name="Begin today’s ritual").click()
