@@ -1,22 +1,22 @@
-import { resolutionNote } from './resolutions.js';
+import { todayNote } from './today-cues.js';
 import { esc, dateLabel, button, icon, header, entryList } from "./components.js";
 import { journalArt } from "./journal-art.js";
 import { t as translate, locale } from "./i18n.js";
 import { dateKey } from "./trackers.js";
 import { trackerName, answerLabel } from "./tracker-language.js";
-function week(entry) {
-  const now = new Date(),
-    start = new Date(now);
-  start.setDate(now.getDate() - (now.getDay() + 6) % 7);
-  return `<div class="week">${Array.from({
-    length: 7
-  }, (_, i) => {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    const k = dateKey(d);
-    return `<button class="day ${entry(k).completed ? 'filled' : ''} ${k === dateKey() ? 'today' : ''}" data-action="open-date" aria-label="${esc(dateLabel(k))}" data-date="${k}" ${k > dateKey() ? 'disabled' : ''}><span>${d.toLocaleDateString(locale(), {
+export function recentDays(now) {
+  return Array.from({length:14}, (_, i) => {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13 + i, 12);
+    return day;
+  });
+}
+function fortnight(entry, now) {
+  const today = dateKey(now);
+  return `<div class="week">${recentDays(now).map(d => {
+    const k = dateKey(d), current = k === today, completed = entry(k).completed;
+    return `<button class="day ${completed ? 'filled' : ''} ${current ? 'today' : ''}" data-action="open-date" aria-label="${esc(dateLabel(k))}" ${current ? 'aria-current="date"' : ''} data-date="${k}"><span>${d.toLocaleDateString(locale(), {
       weekday: 'short'
-    })}</span><strong>${d.getDate()}</strong><span>${entry(k).completed ? icon('check') : '·'}</span></button>`;
+    })}</span><strong>${d.getDate()}</strong><span>${completed ? icon('check') : '·'}</span></button>`;
   }).join('')}</div>`;
 }
 export function todayView({
@@ -24,9 +24,10 @@ export function todayView({
   entry,
   allEntries,
   trackers,
-  cue
+  cue,
+  now = new Date()
 }) {
-  const d = dateKey(),
+  const d = dateKey(now),
     e = entry(d),
     n = settings().name?.trim(),
     recent = allEntries().filter(x => x.date !== d).slice(0, 3);
@@ -44,6 +45,6 @@ export function todayView({
  </div>
  <div class="today-illumination" aria-hidden="true">${journalArt()}</div>
  </section>
- ${resolutionNote(cue)}
- <div class="dashboard-grid"><section class="week-panel"><div class="section-title"><h2>${translate("This week")}</h2>${button(translate("Open journal") + " " + icon('arrow'), 'nav', 'ghost', 'data-route="archive"')}</div>${week(entry)}${observed.length ? '<div class="today-tags">' + observed.map(id => `<span class="tag">${esc(trackerName(trackers().find(t => t.id === id)) || id)} · ${esc(answerLabel(trackers().find(t => t.id === id), e.answers[id]))}</span>`).join('') + '</div>' : ''}</section><section class="recent-panel"><div class="section-title"><h2>${translate("Recent pages")}</h2></div>${recent.length ? entryList(recent) : `<div class="empty recent-empty">${icon('archive')}<p>${translate("No earlier entries yet.")}</p></div>`}</section></div>`;
+ ${todayNote(cue)}
+ <div class="dashboard-grid"><section class="week-panel"><div class="section-title"><h2>${translate("Last 14 days")}</h2>${button(translate("Open journal") + " " + icon('arrow'), 'nav', 'ghost', 'data-route="archive"')}</div>${fortnight(entry, now)}${observed.length ? '<div class="today-tags">' + observed.map(id => `<span class="tag">${esc(trackerName(trackers().find(t => t.id === id)) || id)} · ${esc(answerLabel(trackers().find(t => t.id === id), e.answers[id]))}</span>`).join('') + '</div>' : ''}</section><section class="recent-panel"><div class="section-title"><h2>${translate("Recent pages")}</h2></div>${recent.length ? entryList(recent) : `<div class="empty recent-empty">${icon('archive')}<p>${translate("No earlier entries yet.")}</p></div>`}</section></div>`;
 }

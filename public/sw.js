@@ -1,17 +1,22 @@
 // Install the interface atomically so an offline launch never mixes module versions.
 // Change the cache name whenever any shell asset changes.
-const CACHE = 'still-shell-v17';
+const CACHE = 'still-shell-v18';
 const ASSETS = [
   '/', '/index.html', '/manifest.webmanifest', '/icon.png', '/icon-512.png', '/favicon.svg',
   '/styles.css', '/cover.css', '/insight-charts.css', '/carpet.css',
   '/app.js', '/store.js', '/trackers.js', '/insights.js', '/insight-charts.js',
   '/carpet.js', '/carpet-palette.js', '/i18n.js', '/tracker-language.js', '/select-ui.js',
   '/journal-art.js', '/components.js', '/motion.js', '/home.js', '/ritual.js',
-  '/check-in.js', '/reflection.js', '/resolutions.js'
+  '/check-in.js', '/reflection.js', '/resolutions.js', '/today-cues.js'
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(ASSETS.map(path => new Request(path, {cache:'reload'})));
+    // Switch only after every asset is ready. Don't reload an open journal.
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {

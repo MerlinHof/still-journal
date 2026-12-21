@@ -54,6 +54,9 @@ def run():
                     a.locator("#new-password").fill(PASSWORD)
                     a.get_by_role("button",name="Create account",exact=True).click()
                     expect(a.locator(".resolution-note h2")).to_have_text("Resolutions for 2027")
+                    expect(a.locator(".week .day")).to_have_count(14)
+                    expect(a.locator(".week .day").last).to_have_attribute("data-date","2026-12-10")
+                    assert a.locator(".week .day").nth(7).bounding_box()["y"] > a.locator(".week .day").first.bounding_box()["y"]
                     halo = a.locator(".today-illumination .dusk-halo")
                     assert halo.evaluate("(el) => getComputedStyle(el).animationName") == "dusk-breathe"
                     a.emulate_media(reduced_motion="reduce")
@@ -138,7 +141,7 @@ def run():
                     assert b.get_by_role("dialog").bounding_box()["width"] <= 390
                     b.keyboard.press("Escape")
                     a.get_by_role("button",name="Settings",exact=True).click()
-                    expect(a.get_by_text("Still 2.3.4", exact=True)).to_be_visible()
+                    expect(a.get_by_text("Still 2.3.5", exact=True)).to_be_visible()
                     expect(a.get_by_role("link",name="Still on GitHub")).to_have_attribute("href","https://github.com/MerlinHof/still-journal")
                     with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
                         a.locator("#lock-on-reload").check()

@@ -89,7 +89,7 @@ Set `DISABLE_REGISTRATION=1` after creating your accounts if you don't want more
 
 In **Settings → Daily trackers**, turn a question off to stop asking it while keeping its history and chart. To remove it altogether, open **Edit → Delete tracker** and confirm. This removes its answers, private tracker notes and chart from the journal, including trashed entries. Dependent questions are turned off without deleting their history. Previously downloaded files and outside backups are not changed.
 
-In **Journal → New Year’s resolutions**, Keep one goal per line; edits save automatically to your encrypted journal. Today keeps next year’s goals within reach all December, and dismissing the banner hides it for the rest of that day. Outside December, Today offers this year’s goals if you haven’t written any yet. During the year, Still occasionally resurfaces one line in Today; there are no notifications or progress scores.
+In **Journal → New Year’s resolutions**, keep one goal per line; edits save automatically to your encrypted journal. Today keeps next year’s goals within reach all December, and dismissing the banner hides it for the rest of that day. Outside December, Today offers this year’s goals if you haven’t written any yet. During the year, Still occasionally resurfaces one line in Today; there are no notifications or progress scores. Today also shows a rolling 14-day strip, and an occasional Saturday prompt for future letters, chapters, or looking back. December stays focused on resolutions.
 
 In **Settings → Account & privacy**, **Lock on every reload** makes Still require your journal password on every launch and refresh. The preference syncs as part of your encrypted settings. Automatic unlock checks the synced preference and asks for your password if the device cannot check it online; password unlock still works offline with an existing encrypted copy.
 
@@ -194,3 +194,5 @@ size-contained layer. Only the text and controls determine the height.
 Use the annual grids with the arrow keys and press Enter to open a date.
 Search includes private notes and translated answers. No vault migration
 or server configuration change is needed.
+
+The installed web app checks for a new offline shell when it returns to the foreground or reconnects. A complete new cache takes over without reloading open pages; annual views and journals use the updated interface on the next launch or reload. The update does not clear local journal storage.

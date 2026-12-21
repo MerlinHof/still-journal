@@ -2,6 +2,13 @@
  * Translate display labels before escaping HTML. Interpolated values are not
  * translated, so a person's name and original writing stay exactly as entered. */
 const messages = {
+ "Last 14 days":["Letzte 14 Tage","14 derniers jours"],
+ "A letter to your future self":["Ein Brief an dein zukünftiges Ich","Une lettre à ton futur toi"],
+ "What would you like to tell yourself a few months from now?":["Was würdest du dir in ein paar Monaten gern sagen?","Qu’aimerais-tu te dire dans quelques mois ?"],
+ "Give this chapter a name":["Gib diesem Kapitel einen Namen","Donne un nom à ce chapitre"],
+ "Is there a part of your life you’d like to remember as a chapter?":["Gibt es eine Zeit in deinem Leben, die du als eigenes Kapitel festhalten möchtest?","Y a-t-il une période de ta vie dont tu aimerais faire un chapitre ?"],
+ "Look back through your journal":["Blättere in deinem Journal","Feuillette ton journal"],
+ "Pick a page you haven’t visited in a while.":["Wähle eine Seite, die du schon länger nicht gelesen hast.","Choisis une page que tu n’as pas relue depuis longtemps."],
  "Delete {tracker}?":["{tracker} löschen?","Supprimer {tracker} ?"],
  "Delete tracker":["Tracker löschen","Supprimer le suivi"],
  "Delete permanently":["Endgültig löschen","Supprimer définitivement"],
