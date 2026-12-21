@@ -5,12 +5,10 @@ import { t as translate, locale } from "./i18n.js";
 import { dateKey } from "./trackers.js";
 import { trackerName, answerLabel } from "./tracker-language.js";
 export function recentDays(now) {
-  return Array.from({length:14}, (_, i) => {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13 + i, 12);
-    return day;
-  });
+  return Array.from({length:7}, (_, i) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i, 12));
 }
-function fortnight(entry, now) {
+function weekStrip(entry, now) {
   const today = dateKey(now);
   return `<div class="week">${recentDays(now).map(d => {
     const k = dateKey(d), current = k === today, completed = entry(k).completed;
@@ -46,5 +44,5 @@ export function todayView({
  <div class="today-illumination" aria-hidden="true">${journalArt()}</div>
  </section>
  ${todayNote(cue)}
- <div class="dashboard-grid"><section class="week-panel"><div class="section-title"><h2>${translate("Last 14 days")}</h2>${button(translate("Open journal") + " " + icon('arrow'), 'nav', 'ghost', 'data-route="archive"')}</div>${fortnight(entry, now)}${observed.length ? '<div class="today-tags">' + observed.map(id => `<span class="tag">${esc(trackerName(trackers().find(t => t.id === id)) || id)} · ${esc(answerLabel(trackers().find(t => t.id === id), e.answers[id]))}</span>`).join('') + '</div>' : ''}</section><section class="recent-panel"><div class="section-title"><h2>${translate("Recent pages")}</h2></div>${recent.length ? entryList(recent) : `<div class="empty recent-empty">${icon('archive')}<p>${translate("No earlier entries yet.")}</p></div>`}</section></div>`;
+ <div class="dashboard-grid"><section class="week-panel"><div class="section-title"><h2>${translate("Last 7 days")}</h2>${button(translate("Open journal") + " " + icon('arrow'), 'nav', 'ghost', 'data-route="archive"')}</div>${weekStrip(entry, now)}${observed.length ? '<div class="today-tags">' + observed.map(id => `<span class="tag">${esc(trackerName(trackers().find(t => t.id === id)) || id)} · ${esc(answerLabel(trackers().find(t => t.id === id), e.answers[id]))}</span>`).join('') + '</div>' : ''}</section><section class="recent-panel"><div class="section-title"><h2>${translate("Recent pages")}</h2></div>${recent.length ? entryList(recent) : `<div class="empty recent-empty">${icon('archive')}<p>${translate("No earlier entries yet.")}</p></div>`}</section></div>`;
 }

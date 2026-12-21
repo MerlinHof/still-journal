@@ -4,12 +4,12 @@ import { todayCue, todayNote } from '../public/today-cues.js';
 import { recentDays } from '../public/home.js';
 import { dateKey } from '../public/trackers.js';
 
-test('rolling two weeks cross New Year and end on today without future dates',()=>{
+test('rolling seven days cross New Year and end on today without future dates',()=>{
  const days=recentDays(new Date(2027,0,4,12)).map(dateKey);
- assert.equal(days.length,14);
- assert.equal(days[0],'2026-12-22');
+ assert.equal(days.length,7);
+ assert.equal(days[0],'2026-12-29');
  assert.equal(days.at(-1),'2027-01-04');
- assert.equal(new Set(days).size,14);
+ assert.equal(new Set(days).size,7);
 });
 test('December keeps resolutions; elsewhere Saturday prompts rotate and can be dismissed',()=>{
  const saved=()=>({goals:[{title:'Walk more'}]});

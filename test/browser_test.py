@@ -201,7 +201,7 @@ def run(screenshots):
                 for extra in [".sidebar-date",".sidebar .brand-block",".sidebar-bottom"]:
                     assert not mp.locator(extra).is_visible()
                 bar=mp.locator(".sidebar").bounding_box()
-                assert 44 <= bar["height"] <= 60 and abs(bar["y"]+bar["height"]-844)<2,bar
+                assert 44 <= bar["height"] <= 64 and 8 <= 844-bar["y"]-bar["height"] <= 36 and bar["x"] >= 12,bar
                 assert mp.locator("meta[name=viewport]").get_attribute("content").find("user-scalable=no")>=0
                 mp.get_by_role("button",name="Settings",exact=True).click()
                 groups=mp.locator(".tracker-group")

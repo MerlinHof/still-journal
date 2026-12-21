@@ -46,6 +46,11 @@ def run():
                             constructor(...args) { super(...(args.length ? args : [globalThis.stillDate || '2026-12-10T12:00:00'])); }
                           };
                           globalThis.Date.now = NativeDate.now;
+                          const interval = window.setInterval;
+                          window.setInterval = (callback, delay, ...args) => {
+                            if (delay === 30000) window.runBackgroundTick = callback;
+                            return interval(callback, delay, ...args);
+                          };
                         }""")
                         page.goto(url)
                     a.get_by_role("button",name="Create account",exact=True).click()
@@ -54,9 +59,9 @@ def run():
                     a.locator("#new-password").fill(PASSWORD)
                     a.get_by_role("button",name="Create account",exact=True).click()
                     expect(a.locator(".resolution-note h2")).to_have_text("Resolutions for 2027")
-                    expect(a.locator(".week .day")).to_have_count(14)
+                    expect(a.locator(".week .day")).to_have_count(7)
                     expect(a.locator(".week .day").last).to_have_attribute("data-date","2026-12-10")
-                    assert a.locator(".week .day").nth(7).bounding_box()["y"] > a.locator(".week .day").first.bounding_box()["y"]
+                    expect(a.locator(".week .day").first).to_have_attribute("data-date","2026-12-04")
                     halo = a.locator(".today-illumination .dusk-halo")
                     assert halo.evaluate("(el) => getComputedStyle(el).animationName") == "dusk-breathe"
                     a.emulate_media(reduced_motion="reduce")
@@ -86,8 +91,43 @@ def run():
                     a.get_by_role("button",name="Today",exact=True).click()
                     expect(a.locator(".resolution-note h2")).to_have_text("Resolutions for 2027")
                     sign_in(b)
-                    b.get_by_role("button",name="Journal",exact=True).click()
-                    b.locator("#archive-mode").select_option("resolutions")
+                    expect(b.locator(".week .day")).to_have_count(7)
+                    expect(b.locator(".week .day").first).to_have_attribute("data-date","2026-12-04")
+                    # A day-rollover refresh during a press must not discard the click target.
+                    b.evaluate("""() => {
+                      const tab = document.querySelector('.nav [data-route=archive]');
+                      tab.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, isPrimary:true, pointerId:23}));
+                      globalThis.stillDate = '2026-12-11T12:00:00';
+                      window.runBackgroundTick();
+                      if (!tab.isConnected) throw Error('Background refresh replaced the pressed control');
+                      tab.dispatchEvent(new PointerEvent('pointercancel', {bubbles:true, isPrimary:true, pointerId:23}));
+                      globalThis.stillDate = '2026-12-10T12:00:00';
+                    }""")
+                    for route in ['plots', 'insights', 'settings', 'today', 'archive']:
+                        b.locator(f'.nav [data-route={route}]').tap()
+                        expect(b.locator(f'.nav [data-route={route}]')).to_have_attribute('aria-current', 'page')
+                    b.locator("#search").focus()
+                    assert b.evaluate("""() => {
+                      const before = document.querySelector('.sidebar').getBoundingClientRect().bottom;
+                      const viewport = window.visualViewport;
+                      Object.defineProperty(viewport, 'height', {configurable:true, value: document.documentElement.clientHeight - 260});
+                      viewport.dispatchEvent(new Event('resize'));
+                      const after = document.querySelector('.sidebar').getBoundingClientRect().bottom;
+                      delete viewport.height;
+                      viewport.dispatchEvent(new Event('resize'));
+                      return Math.abs(before - after - 260) < 2;
+                    }""")
+                    for width in [320, 390, 430]:
+                        b.set_viewport_size({"width":width,"height":750})
+                        for name in ['Timeline', 'Calendar', 'Life chapters', 'Future letters', 'Trash', 'New Year’s resolutions']:
+                            b.locator(".archive-filters .select-ui-trigger").tap()
+                            b.locator(".archive-filters .select-ui-menu button").filter(has_text=name).tap(timeout=5000)
+                            search = b.locator("#search").bounding_box()
+                            dropdown = b.locator(".archive-filters .select-ui-trigger").bounding_box()
+                            assert abs(search["y"] - dropdown["y"]) <= 2, (width,name,search,dropdown)
+                            assert search["width"] >= 120 and search["x"] + search["width"] <= dropdown["x"], (width,name)
+                            assert b.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,name)
+                    b.set_viewport_size({"width":390,"height":750})
                     expect(b.locator(".resolution-goals li")).to_have_text(["Take a long walk","Leave space for music"])
                     b.locator("#search").fill("walk")
                     expect(b.locator(".resolution-goals li")).to_have_text(["Take a long walk","Leave space for music"])
@@ -141,7 +181,7 @@ def run():
                     assert b.get_by_role("dialog").bounding_box()["width"] <= 390
                     b.keyboard.press("Escape")
                     a.get_by_role("button",name="Settings",exact=True).click()
-                    expect(a.get_by_text("Still 2.3.5", exact=True)).to_be_visible()
+                    expect(a.get_by_text("Still 2.3.6", exact=True)).to_be_visible()
                     expect(a.get_by_role("link",name="Still on GitHub")).to_have_attribute("href","https://github.com/MerlinHof/still-journal")
                     with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
                         a.locator("#lock-on-reload").check()
@@ -160,7 +200,7 @@ def run():
                         b.locator("#lock-on-reload").uncheck()
                     b.reload()
                     expect(b.get_by_role("heading",name="Hello, Winter.")).to_be_visible(timeout=12000)
-                    assert b.locator(".sidebar").evaluate("el => getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().left === 0")
+                    assert b.locator(".sidebar").evaluate("el => getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().left >= 12 && parseFloat(getComputedStyle(el).borderRadius) > 0")
                     # A second device gets a synced answer before the tracker is deleted.
                     a.reload()
                     sign_in(a)

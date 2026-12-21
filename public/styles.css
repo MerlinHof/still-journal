@@ -38,7 +38,8 @@ body{overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
 button,input,textarea,select{margin:0}
 button svg{display:block;flex:none;width:18px;height:18px}
 button{transition:background-color .2s,color .2s,border-color .2s,box-shadow .2s}
-button:active:enabled{scale:.98}
+button,summary,a[href],input[type=checkbox],input[type=radio]{touch-action:manipulation}
+@media(hover:hover) and (pointer:fine){button:active:enabled{scale:.98}}
 .layout{display:grid;grid-template-columns:clamp(206px,18vw,266px) minmax(0,1fr);align-items:start}
 .sidebar{position:sticky;top:0;display:flex;flex-direction:column;height:100dvh;overflow:auto;min-width:0;padding:46px clamp(14px,1.55vw,26px) 25px;background:var(--shelf);border-right:1px solid var(--line)}
 .brand-block,.sidebar-date{padding-inline:14px}
@@ -47,7 +48,7 @@ button:active:enabled{scale:.98}
 .sidebar-date{font-size:12px;color:var(--muted);margin:14px 0 42px}
 .nav{display:grid;gap:6px}
 .nav button{display:flex;align-items:center;text-align:left;gap:14px;min-height:48px;border:0;border-radius:14px;padding:10px 14px;background:transparent;color:var(--muted);font-size:14px;line-height:1.25;font-weight:540}
-.nav button:hover{color:var(--ink);background:var(--soft)}
+@media(hover:hover) and (pointer:fine){.nav button:hover{color:var(--ink);background:var(--soft)}}
 .nav button.active{background:var(--paper);color:var(--accent);box-shadow:0 3px 14px #39254509,0 1px 2px #38204209;font-weight:650}
 .symbol{display:grid;place-items:center;flex:none}
 .symbol svg{width:20px;height:20px}
@@ -75,11 +76,11 @@ button:active:enabled{scale:.98}
 /* Shared controls never change their box on hover, focus, active or selected. */
 .button{display:inline-flex;flex:none;align-items:center;justify-content:center;align-self:center;gap:7px;min-height:var(--control);min-width:0;max-width:100%;padding:7px 13px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-size:13px;font-weight:620;line-height:1.3;text-align:center;text-decoration:none;transition:background .18s var(--ease-quiet),border-color .18s var(--ease-quiet),color .18s var(--ease-quiet),box-shadow .18s var(--ease-quiet)}
 .button svg{width:16px;height:16px;flex:none}
-.button:hover:not(:disabled){background:var(--soft);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+@media(hover:hover) and (pointer:fine){.button:hover:not(:disabled){background:var(--soft);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}}
 .button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.button.primary:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 91%,var(--ink))}
+@media(hover:hover) and (pointer:fine){.button.primary:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 91%,var(--ink))}}
 .button.ghost{color:var(--muted);background:transparent;border-color:transparent}
-.button.ghost:hover:not(:disabled){color:var(--ink);background:var(--soft);border-color:transparent}
+@media(hover:hover) and (pointer:fine){.button.ghost:hover:not(:disabled){color:var(--ink);background:var(--soft);border-color:transparent}}
 .button.danger{color:var(--danger)}
 label{display:block;font-size:13px;font-weight:560}
 input,select,textarea{min-width:0;border:1px solid var(--line);border-radius:11px;background:var(--paper);padding:8px 11px}
@@ -90,6 +91,10 @@ form,.field{display:grid;gap:10px}
 .field>input,.field>.select-ui,.field>select{width:100%}
 .filters,.year-tools,.year-primary,.year-secondary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .filters,.year-tools{margin-bottom:19px}
+/* Both controls keep their columns when the view changes. Only the closed
+   select label can truncate; the open menu still shows every full label. */
+.archive-filters{display:grid;grid-template-columns:minmax(0,1fr) min(54%,13.25rem);max-width:31rem}
+.archive-filters>*{width:100%;min-width:0}
 .year-tools{justify-content:space-between;align-items:flex-end}
 .year-tools .filters{margin:0}
 .row.period-control{flex-wrap:nowrap}
@@ -98,7 +103,8 @@ form,.field{display:grid;gap:10px}
 .select-ui{display:inline-grid;position:relative;min-width:0;max-width:100%;vertical-align:middle}
 .select-ui-native{position:absolute!important;width:1px!important;height:1px!important;clip-path:inset(50%);overflow:hidden;padding:0!important;border:0!important;pointer-events:none}
 .select-ui-trigger{display:grid;grid-template-columns:minmax(0,1fr) 11px;align-items:center;gap:9px;width:100%;min-height:var(--control);padding:7px 11px;text-align:start;border:1px solid var(--line);border-radius:11px;background:var(--paper);color:var(--ink);font-size:13px}
-.select-ui-trigger:hover,.select-ui-trigger[aria-expanded=true]{border-color:var(--accent)}
+.select-ui-trigger[aria-expanded=true]{border-color:var(--accent)}
+@media(hover:hover) and (pointer:fine){.select-ui-trigger:hover{border-color:var(--accent)}}
 .select-ui-trigger::after{content:'';box-sizing:border-box;justify-self:center;width:6px;height:6px;border-inline-end:1.5px solid var(--muted);border-block-end:1.5px solid var(--muted);translate:0 -1px;rotate:45deg;transition:rotate .16s var(--ease-quiet)}
 .select-ui-trigger[aria-expanded=true]::after{rotate:225deg;translate:0 2px}
 .select-ui-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -106,13 +112,14 @@ form,.field{display:grid;gap:10px}
 .select-ui-above .select-ui-menu{inset-block-start:auto;inset-block-end:calc(100% + 5px)}
 .select-ui-end .select-ui-menu{inset-inline-start:auto;inset-inline-end:0}
 .select-ui-menu button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;gap:9px;padding:6px 9px;border:0;border-radius:8px;background:transparent;text-align:start;font-size:13px}
-.select-ui-menu button:not(:disabled):is(:hover,:focus-visible),.select-ui-menu button[aria-selected=true]{outline:none;background:var(--soft)}
+.select-ui-menu button:not(:disabled):focus-visible,.select-ui-menu button[aria-selected=true]{outline:none;background:var(--soft)}
+@media(hover:hover) and (pointer:fine){.select-ui-menu button:not(:disabled):hover{outline:none;background:var(--soft)}}
 .select-ui-menu button[aria-selected=true]::after{content:'✓';color:var(--accent);font-size:12px}
 /* Journal cover and pages */
 .week,.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .week{margin:12px 0}
 .day{min-width:0;min-height:48px;display:grid;place-items:center;gap:3px;padding:5px 1px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-size:13px}
-.day:hover:not(:disabled){border-color:var(--accent)}
+@media(hover:hover) and (pointer:fine){.day:hover:not(:disabled){border-color:var(--accent)}}
 .day.filled{background:var(--soft)}
 .day.today{border-color:var(--accent)}
 .day span{font-size:10px;color:var(--muted)}
@@ -121,7 +128,7 @@ form,.field{display:grid;gap:10px}
 .recent-empty{text-align:start;padding:9px 0}
 .recent-empty svg{width:20px;height:20px;color:var(--accent)}
 .entry-card{display:flex;width:100%;min-width:0;justify-content:space-between;align-items:start;gap:12px;text-align:start;padding:13px 15px;border:1px solid var(--line);border-radius:13px;background:var(--paper)}
-.entry-card:hover{border-color:var(--accent)}
+@media(hover:hover) and (pointer:fine){.entry-card:hover{border-color:var(--accent)}}
 .entry-card h3{margin:5px 0}
 .entry-card p,.journal-excerpt{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
 /* Ritual opens directly onto the page. */
@@ -137,7 +144,8 @@ form,.field{display:grid;gap:10px}
 .question h2{max-width:21ch;margin:6px auto 0;font-size:clamp(30px,3.8vw,46px)}
 .options{display:grid;gap:7px}
 .option{width:100%;min-height:52px;display:flex;align-items:center;gap:10px;text-align:start;border:1px solid var(--line);border-radius:12px;padding:9px 13px;background:var(--paper)}
-.option:hover,.option.selected{background:var(--soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.option.selected{background:var(--soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+@media(hover:hover) and (pointer:fine){.option:hover{background:var(--soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}}
 .option .dot{width:12px;height:12px;border-radius:50%;flex:none}
 .option-mark{display:grid;place-items:center;margin-inline-start:auto;flex:0 0 18px;width:18px;height:18px;color:var(--accent);font-size:11px}
 .multi-options{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -191,7 +199,7 @@ form,.field{display:grid;gap:10px}
 .password-field{position:relative;display:grid;grid-template-columns:minmax(0,1fr)}
 .password-field>input{width:100%;padding-inline-end:46px}
 .password-field .password-toggle{position:absolute;inset-inline-end:5px;top:50%;translate:0 -50%;width:34px;height:34px;min-height:0;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:9px;background:linear-gradient(144deg,var(--paper),var(--shelf));color:var(--muted)}
-.password-toggle:hover{border-color:var(--line);color:var(--ink)}
+@media(hover:hover) and (pointer:fine){.password-toggle:hover{border-color:var(--line);color:var(--ink)}}
 .password-toggle svg{width:18px;height:18px;display:block}
 dialog{
  width:min(calc(100% - 32px),760px);max-height:min(90dvh,calc(100% - 32px));overflow:auto;
@@ -210,7 +218,7 @@ dialog::backdrop{background:color-mix(in srgb,#21172e 56%,transparent);backdrop-
 #toast.visible{display:block}
 
 
-.ritual-stages .button.active,.ritual-stages .button.active:hover{background:var(--accent);color:var(--accent-ink)}
+.ritual-stages .button.active{background:var(--accent);color:var(--accent-ink)}
 .progress{margin:14px 0 20px}
 .option-mark svg{width:16px;height:16px;animation:mark-in .25s var(--ease-quiet)}
 @keyframes mark-in{from{scale:.45;opacity:.1}}
@@ -227,10 +235,9 @@ dialog::backdrop{background:color-mix(in srgb,#21172e 56%,transparent);backdrop-
 .entry-card svg{color:var(--muted)}
 .entry-card p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .recent-panel .entry-card p{line-height:1.55;padding-block-end:.14em}
-.entry-card:hover,.option:hover{box-shadow:var(--shadow)}
+@media(hover:hover) and (pointer:fine){.entry-card:hover,.option:hover{box-shadow:var(--shadow)}}
 .entry-list,.stack{grid-template-columns:minmax(0,1fr)}
 .filters input{max-width:100%}
-#search{flex:1;min-width:min(100%,210px)}
 .period-control{padding:3px;background:var(--paper);border:1px solid var(--line);border-radius:16px}
 .period-control .button{border:none;background:none;min-height:36px;width:36px;font-size:20px}
 .period-control strong{min-width:64px}
@@ -254,13 +261,16 @@ dialog::backdrop{background:color-mix(in srgb,#21172e 56%,transparent);backdrop-
  :root{--control:44px;--radius:17px;--space-card:16px}
  .layout{display:block}
  html{scrollbar-gutter:auto}
- .main{padding:28px 18px calc(78px + env(safe-area-inset-bottom))}
- .sidebar{z-index:10;position:fixed;inset:auto 0 0;display:block;height:auto;padding:5px max(8px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--paper) 93%,transparent);backdrop-filter:blur(20px);overflow:visible}
+ :root{--dock-gap:10px;--dock-height:60px;--dock-bottom:max(var(--dock-gap),env(safe-area-inset-bottom))}
+ .main{padding:28px 18px calc(var(--dock-height) + var(--dock-bottom) + 22px)}
+ .sidebar{z-index:10;position:fixed;inset:auto max(12px,env(safe-area-inset-right)) calc(var(--dock-bottom) + var(--keyboard-inset,0px)) max(12px,env(safe-area-inset-left));display:block;width:auto;max-width:420px;height:var(--dock-height);margin-inline:auto;padding:4px;border:1px solid var(--line);border-radius:23px;background:linear-gradient(155deg,color-mix(in srgb,var(--paper) 95%,transparent),color-mix(in srgb,var(--shelf) 93%,transparent));box-shadow:0 6px 24px #291b3833,0 1px 3px #291b381a;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);overflow:visible}
  .sidebar>.brand-block,.sidebar>.sidebar-date,.sidebar>.sidebar-bottom{display:none}
  .nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
- .nav button{min-width:0;min-height:44px;padding:4px 1px;justify-content:center;flex-direction:column;gap:3px;text-align:center;font-size:10px;line-height:1.15}
+ .nav button{min-width:0;min-height:50px;border-radius:17px;padding:3px 1px;justify-content:center;flex-direction:column;gap:3px;text-align:center;font-size:clamp(10px,2.7vw,11px);line-height:1.15}
+ .nav button:active:enabled{background:var(--soft);color:var(--accent)}
+ .nav .symbol svg{width:19px;height:19px}
  .nav-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .nav button.active{background:var(--soft);box-shadow:none}
+ .nav button.active{background:linear-gradient(150deg,var(--soft),color-mix(in srgb,var(--soft) 70%,var(--paper)));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 12%,transparent)}
  .page-head h1{font-size:clamp(35px,10vw,46px)}
  .year-primary,.year-secondary{width:100%;gap:6px}
  .year-primary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -273,7 +283,7 @@ dialog::backdrop{background:color-mix(in srgb,#21172e 56%,transparent);backdrop-
  .multi-options{grid-template-columns:repeat(2,minmax(0,1fr))}
  .multi-options .option{padding-inline:8px;gap:6px}
  .focus-mode .main{padding-bottom:25px}
- #toast{bottom:calc(64px + env(safe-area-inset-bottom))}
+ #toast{bottom:calc(var(--dock-height) + var(--dock-bottom) + var(--keyboard-inset,0px) + 8px)}
 }
 /* iOS zooms focused fields whose computed text size is under 16px. */
 @media(max-width:760px),(pointer:coarse){

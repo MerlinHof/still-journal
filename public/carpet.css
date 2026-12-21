@@ -16,7 +16,7 @@
 .carpet-shift:last-child{border-radius:0 10px 10px 0}
 .carpet-expand{width:31px;height:31px;border:1px solid var(--line);border-radius:10px;background:var(--carpet-control)}
 .carpet-shift:disabled{opacity:.34;cursor:default}
-.carpet-shift:enabled:hover,.carpet-grip:hover,.carpet-expand:hover{background:var(--soft);color:var(--ink)}
+@media(hover:hover) and (pointer:fine){.carpet-shift:enabled:hover,.carpet-grip:hover,.carpet-expand:hover{background:var(--soft);color:var(--ink)}}
 .carpet-shift svg,.carpet-grip svg,.carpet-expand svg{width:15px;height:15px}
 .carpet-shift svg path,.carpet-expand svg path{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .carpet-grip svg circle{fill:currentColor}
@@ -34,8 +34,9 @@
 .carpet-panel .cell{appearance:none;display:block;width:100%;min-width:0;aspect-ratio:1;padding:0;border:0;border-radius:clamp(1px,.21vw,3px);opacity:1;box-shadow:none}
 .carpet-panel .cell:not(.filled):not(:disabled){background:var(--carpet-cell);border:0}
 .carpet-panel .cell:not(.filled):disabled{background:color-mix(in srgb,var(--line) 33%,transparent);border:0;opacity:1}
-.carpet-panel .cell:hover,.carpet-panel .cell:focus-visible{outline:1.5px solid var(--accent);outline-offset:1px;z-index:2;opacity:1}
-.carpet-panel .cell:disabled:hover{outline:none}
+.carpet-panel .cell:focus-visible{outline:1.5px solid var(--accent);outline-offset:1px;z-index:2;opacity:1}
+@media(hover:hover) and (pointer:fine){.carpet-panel .cell:hover{outline:1.5px solid var(--accent);outline-offset:1px;z-index:2;opacity:1}}
+@media(hover:hover) and (pointer:fine){.carpet-panel .cell:disabled:hover{outline:none}}
 .carpet-panel .plot-foot{display:grid;gap:12px;margin-top:16px}
 .carpet-panel .legend{display:flex;align-items:center;gap:6px 12px;font-size:.73rem;line-height:1.22}
 .carpet-panel .legend>span,.carpet-key-ramp{display:inline-flex;align-items:center;gap:4px}
@@ -61,7 +62,8 @@
 
 .plot-grid .invalid{visibility:hidden}
 .plot-grid .cell:enabled{transition:scale .18s var(--ease-quiet),box-shadow .18s}
-.plot-grid .cell:enabled:is(:hover,:focus-visible){scale:1.23;box-shadow:0 2px 6px #3023433d}
+.plot-grid .cell:enabled:focus-visible{scale:1.23;box-shadow:0 2px 6px #3023433d}
+@media(hover:hover) and (pointer:fine){.plot-grid .cell:enabled:hover{scale:1.23;box-shadow:0 2px 6px #3023433d}}
 .plot-grid .cell.filled{box-shadow:inset 0 0 0 .65px #23133212}
 .carpet-panel{display:flex;flex-direction:column}
 .carpet-panel .plot-foot{flex:1;align-content:space-between}

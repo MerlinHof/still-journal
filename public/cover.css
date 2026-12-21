@@ -13,18 +13,18 @@
 .today-actions{margin-top:11px;width:100%}
 .today-actions .button{border-radius:30px;min-height:48px;padding-inline:20px;gap:10px;font-size:14px}
 .today-actions .button.primary{color:#31263c;border-color:transparent;background:#fff7e9;box-shadow:0 4px 16px #21133226}
-.today-actions .button.primary:hover:enabled{background:white;box-shadow:0 5px 25px #ffe2b73d}
+@media(hover:hover) and (pointer:fine){.today-actions .button.primary:hover:enabled{background:white;box-shadow:0 5px 25px #ffe2b73d}}
 .today-actions .primary svg{transition:translate .3s var(--ease-quiet)}
-.today-actions .primary:hover svg{translate:3px 0}
+@media(hover:hover) and (pointer:fine){.today-actions .primary:hover svg{translate:3px 0}}
 .today-actions .ghost{color:inherit;background:#27204150}
-.today-actions .button.ghost:hover:enabled{color:white;background:#312746a6}
+@media(hover:hover) and (pointer:fine){.today-actions .button.ghost:hover:enabled{color:white;background:#312746a6}}
 .today-actions button:focus-visible{outline-color:white}
 .dashboard-grid{margin-top:clamp(28px,3vw,46px);gap:clamp(25px,4vw,60px)}
 .dashboard-grid>section{min-width:0}
 .dashboard-grid .section-title{min-height:44px}
 .dashboard-grid .entry-card{background:none;border:none;border-bottom:1px solid var(--line);border-radius:0;padding:14px 0;box-shadow:none}
 .dashboard-grid .entry-card:first-of-type{padding-top:2px}
-.dashboard-grid .entry-card:hover{color:var(--accent)}
+@media(hover:hover) and (pointer:fine){.dashboard-grid .entry-card:hover{color:var(--accent)}}
 .dashboard-grid .entry-card h3{font-size:21px;margin:6px 0 0;line-height:1.24;padding-block-end:.14em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .dashboard-grid .entry-card p{display:none}
 .week{gap:6px;margin:12px 0 18px}
@@ -33,7 +33,7 @@
 .week .day.filled{background:var(--soft)}
 .week .day.today{background:var(--accent);color:var(--accent-ink)}
 .week .day.today :is(span,svg){color:inherit}
-.week .day:hover:enabled{border-color:var(--accent)}
+@media(hover:hover) and (pointer:fine){.week .day:hover:enabled{border-color:var(--accent)}}
 .recent-empty{display:flex;align-items:center;gap:14px;padding-block:19px;border-block:1px solid var(--line)}
 .auth{display:grid;grid-template-columns:1.07fr 1fr;min-height:100dvh;background:var(--paper)}
 .auth-photo{display:flex;align-items:end;padding:clamp(32px,5vw,84px)}

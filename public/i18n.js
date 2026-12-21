@@ -2,7 +2,7 @@
  * Translate display labels before escaping HTML. Interpolated values are not
  * translated, so a person's name and original writing stay exactly as entered. */
 const messages = {
- "Last 14 days":["Letzte 14 Tage","14 derniers jours"],
+ "Last 7 days":["Letzte 7 Tage","7 derniers jours"],
  "A letter to your future self":["Ein Brief an dein zukünftiges Ich","Une lettre à ton futur toi"],
  "What would you like to tell yourself a few months from now?":["Was würdest du dir in ein paar Monaten gern sagen?","Qu’aimerais-tu te dire dans quelques mois ?"],
  "Give this chapter a name":["Gib diesem Kapitel einen Namen","Donne un nom à ce chapitre"],
