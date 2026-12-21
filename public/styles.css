@@ -55,7 +55,7 @@ button,summary,a[href],input[type=checkbox],input[type=radio]{touch-action:manip
 .sidebar-bottom{margin-top:auto;padding-top:34px}
 .sidebar-bottom .sidebar-sync{display:grid;width:100%;grid-template-columns:15px minmax(0,1fr) 15px;justify-items:start;align-items:center;min-height:44px;padding:7px;gap:7px;text-align:start}
 .sidebar-sync small{display:block;line-height:1.3}
-.sidebar-sync .sync{color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+.sidebar-sync .sync{color:var(--muted);font-size:10px;min-block-size:2.6em;overflow-wrap:anywhere}
 
 .main{width:100%;min-width:0;max-width:1220px;margin:0 auto;padding:clamp(32px,4vw,62px) clamp(24px,5vw,76px) 68px}
 .main>*{min-width:0}
@@ -93,7 +93,7 @@ form,.field{display:grid;gap:10px}
 .filters,.year-tools{margin-bottom:19px}
 /* Both controls keep their columns when the view changes. Only the closed
    select label can truncate; the open menu still shows every full label. */
-.archive-filters{display:grid;grid-template-columns:minmax(0,1fr) min(54%,13.25rem);max-width:31rem}
+.archive-filters{display:grid;grid-template-columns:minmax(0,1fr) min(54%,13.25rem);width:100%}
 .archive-filters>*{width:100%;min-width:0}
 .year-tools{justify-content:space-between;align-items:flex-end}
 .year-tools .filters{margin:0}

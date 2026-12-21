@@ -16,7 +16,7 @@ import sys
 import tempfile
 import urllib.request
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 ROOT=Path(__file__).resolve().parents[1]
 # Use the independently implemented protocol from our API test for fixture generation.
@@ -147,6 +147,21 @@ def run(screenshots):
                 page.get_by_role("heading",name="What was behind the tears?").wait_for()
                 page.get_by_role("button",name="Relief",exact=True).click()
                 page.get_by_role("button",name="Write",exact=True).click();assert page.locator("[aria-current=step]").inner_text()=="Write";page.locator("[data-field=text]").fill("I walked beside the water today. The trees were still and the light was soft.\n\nI want to make more room for moments like this, without rushing through them.")
+                badge=page.locator(".sidebar-sync .sync")
+                expect(badge).to_have_text("Synced privately", timeout=6000)
+                writer=page.locator("[data-field=text]")
+                # Record sidebar changes while typing into the actual journal field.
+                badge.evaluate("""el=>{
+                    window.syncLabels=[];
+                    new MutationObserver(()=>window.syncLabels.push(el.textContent))
+                        .observe(el,{childList:true});
+                }""")
+                writer.press("End")
+                writer.press_sequentially(" And another line.",delay=60)
+                assert writer.input_value().endswith("And another line.")
+                expect(badge).to_have_text("Synced privately",timeout=6000)
+                labels=page.evaluate("window.syncLabels")
+                assert "Saving on device…" not in labels and len(labels)<=2,labels
                 shot("writing")
                 page.get_by_role("button",name="Close",exact=True).click();page.locator("[data-field=memory]").fill("A walk beside the water")
                 page.locator("[data-field=grateful]").fill("Morning light");page.locator("[data-field=intention]").fill("Take a slow morning.");page.get_by_role("button",name="Close the day").click()
@@ -178,6 +193,11 @@ def run(screenshots):
                 page.get_by_role("heading",name="Gratitude",exact=True).last.wait_for()
                 page.get_by_role("button",name="Expand Mood").click();page.locator("dialog").wait_for();page.get_by_role("button",name="Close dialog").click()
                 page.get_by_role("button",name="Journal",exact=True).click();page.get_by_role("heading",name="Your journal").wait_for();shot("journal")
+                assert page.locator(".archive-filters").evaluate("""el=>{
+                    const r=el.getBoundingClientRect(), main=el.closest('.main');
+                    const m=main.getBoundingClientRect(), st=getComputedStyle(main);
+                    return Math.abs(r.right - (m.right - parseFloat(st.paddingRight))) < 2;
+                }""")
                 page.get_by_text("A walk beside the water",exact=True).click();page.get_by_role("heading",name="Observations").wait_for()
                 page.get_by_role("button",name="Insights",exact=True).click();page.get_by_role("heading",name="Reflections").wait_for();shot("insights")
                 page.get_by_role("button",name="Reflect on the month").click()
@@ -214,6 +234,7 @@ def run(screenshots):
                 page.reload();page.get_by_role("heading",name="Hello, Alex.",exact=True).wait_for()
                 # Offline edits, then another browser context reads decrypted synced data.
                 context.set_offline(True)
+                expect(page.locator(".sidebar-sync .sync")).to_have_text("Saved on device · offline")
                 page.get_by_role("button",name="Revisit today’s journal").click();page.get_by_role("button",name="Edit this day").click()
                 page.get_by_role("button",name="Wonderful",exact=True).click()
                 page.wait_for_timeout(700)

@@ -124,6 +124,11 @@ def run():
                             b.locator(".archive-filters .select-ui-menu button").filter(has_text=name).tap(timeout=5000)
                             search = b.locator("#search").bounding_box()
                             dropdown = b.locator(".archive-filters .select-ui-trigger").bounding_box()
+                            lane = b.locator(".main").evaluate("""el => {
+                                const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+                                return [r.left + parseFloat(s.paddingLeft), r.right - parseFloat(s.paddingRight)];
+                            }""")
+                            assert abs(search["x"] - lane[0]) < 2 and abs(dropdown["x"] + dropdown["width"] - lane[1]) < 2, (width,name)
                             assert abs(search["y"] - dropdown["y"]) <= 2, (width,name,search,dropdown)
                             assert search["width"] >= 120 and search["x"] + search["width"] <= dropdown["x"], (width,name)
                             assert b.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,name)
@@ -181,7 +186,7 @@ def run():
                     assert b.get_by_role("dialog").bounding_box()["width"] <= 390
                     b.keyboard.press("Escape")
                     a.get_by_role("button",name="Settings",exact=True).click()
-                    expect(a.get_by_text("Still 2.3.9", exact=True)).to_be_visible()
+                    expect(a.get_by_text("Still 2.3.10", exact=True)).to_be_visible()
                     expect(a.get_by_role("link",name="Still on GitHub")).to_have_attribute("href","https://github.com/MerlinHof/still-journal")
                     with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
                         a.locator("#lock-on-reload").check()
