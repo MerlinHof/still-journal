@@ -68,6 +68,9 @@ def run(screenshots):
                         page.locator("#toast").wait_for(state="hidden",timeout=6000)
                         page.screenshot(path=str(shots/(name+".jpg")),type="jpeg",quality=88,animations="disabled")
                 page.get_by_role("heading",name="Welcome back.").wait_for();shot("login")
+                def sky(layer):
+                    return page.locator(f"{layer} #sky stop").first.evaluate("el=>getComputedStyle(el).stopColor")
+                assert sky(".auth-illumination") == "rgb(184, 164, 199)"
                 if not screenshots:
                     page.get_by_role("button",name="Create account",exact=True).click()
                     page.locator("#first-name").fill("Alex")
@@ -82,6 +85,7 @@ def run(screenshots):
                 page.locator("#display-name").fill("Alex")
                 page.get_by_role("button",name="Today",exact=True).click()
                 page.wait_for_timeout(800);shot("today")
+                assert sky(".today-illumination") == "rgb(184, 164, 199)"
                 def stable_cover(p,completed):
                     cover=p.locator(".today-cover")
                     assert cover.get_attribute("data-completed")==str(completed).lower()
@@ -184,6 +188,8 @@ def run(screenshots):
                 page.get_by_role("button",name="Your year",exact=True).click()
                 aligned();shot("year-dark")
                 page.get_by_role("button",name="Today",exact=True).click();shot("dark")
+                assert sky(".today-illumination") == "rgb(71, 70, 114)"
+                assert page.locator("body").evaluate("el=>getComputedStyle(el).backgroundColor") == "rgb(24, 22, 34)"
                 page.locator(".sidebar-sync").first.click();page.wait_for_timeout(1000)
                 page.reload();page.get_by_role("heading",name="Hello, Alex.",exact=True).wait_for()
                 # Offline edits, then another browser context reads decrypted synced data.

@@ -1,11 +1,11 @@
 /* Shared ink, paper and twilight palette */
 :root{
  color-scheme:light;
- --bg:#faf8f6;--paper:#fffefd;--shelf:#f3efee;--surface-edge:var(--paper);
- --ink:#2c2639;--muted:#6e6778;--line:#e6dfe2;--accent:#604c80;--accent-ink:#fff;
- --soft:#eee8f5;--danger:#a14048;--spark:#ba6959;
+ --bg:#faf2e7;--paper:#fffaf4;--shelf:#f3e5d7;--surface-edge:var(--paper);
+ --ink:#38283e;--muted:#6b5264;--line:#e4cfc5;--accent:#794967;--accent-ink:#fff;
+ --soft:#f4e1e9;--danger:#a14048;--spark:#ac5140;
  --radius:20px;--panel-pad:clamp(18px,2.2vw,30px);--space-card:22px;--control:44px;
- --shadow:0 6px 24px #37234f06,0 1px 3px #37234f05;
+ --shadow:0 6px 24px #75475f0d,0 1px 3px #714c3808;
  --ease-quiet:cubic-bezier(.22,.75,.22,1);
  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
  --serif:"Iowan Old Style",Georgia,"Times New Roman",serif;
@@ -329,4 +329,26 @@ input[type=checkbox]:not(.switch):checked::before{scale:1;opacity:1}
 @media(forced-colors:active){input[type=checkbox]:not(.switch){appearance:auto}input[type=checkbox]:not(.switch)::before{display:none}}
 @media(min-width:761px){
  .sidebar{--shelf-inset:clamp(12px,1.4vw,22px);top:var(--shelf-inset);height:calc(100dvh - 2 * var(--shelf-inset));margin:var(--shelf-inset) 0 var(--shelf-inset) var(--shelf-inset);border:1px solid var(--line);border-radius:24px;padding-top:clamp(22px,4vh,42px);box-shadow:0 6px 24px #2518310b}
+}
+
+
+/* Morning paper: the surrounding page has color; working surfaces stay quiet. */
+@media screen{
+ :root:not([data-theme=dark]) body{
+  background:radial-gradient(ellipse at 86% 0%,#f8dfcc 0%,transparent 55%) no-repeat 0 0/100% 720px,
+             linear-gradient(144deg,#f8ede0 0%,var(--bg) 42%,#f3e8ef 100%);
+ }
+ :root:not([data-theme=dark]) .sidebar{
+  background:linear-gradient(153deg,#fff8eb 0%,#f5e6db 56%,#f0e2e9 100%);
+  border-color:#e4cfc5;
+ }
+ :root:not([data-theme=dark]) .nav button.active{
+  background:linear-gradient(128deg,#fff6e8,#efd8e7);
+ }
+ :root:not([data-theme=dark]) .panel{
+  background:linear-gradient(150deg,#fffdf8,var(--paper) 62%);
+ }
+ :root:not([data-theme=dark]) .resolution-note{
+  background:linear-gradient(112deg,#f8e2d0,#f8e8ed 58%,var(--paper));
+ }
 }
