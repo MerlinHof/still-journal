@@ -1,3 +1,4 @@
+import { notePrefix, newNote, noteForm, noteCards, noteEditor, noteItemRow, notesMarkdown } from './notes.js';
 import { bucketPrefix, bucketItems, bucketView, bucketForm, bucketMilestones, bucketMarkdown, validBucketDate } from './bucket-list.js';
 import { todayCue } from './today-cues.js';
 import { resolutionId, resolutionArchive, resolutionGoals, resolutionGoalRow, resolutionTitle } from "./resolutions.js";
@@ -28,6 +29,9 @@ let route = 'today',
   plotGroup = 'highlights',
   plotSort = 'order',
   archiveMode = 'timeline',
+  lifeMode = 'bucket',
+  lifeQuery = '',
+  noteEditing = null,
   resolutionEditor = null,
   focus = false,
   authMode = 'login',
@@ -138,7 +142,7 @@ let pressedPointer = null, pointerReleaseTimer, refreshPending = false;
 function flushBackgroundRefresh() {
   if (!refreshPending || pressedPointer !== null) return;
   refreshPending = false;
-  if (vaultReady && vault?.user && !(route === 'archive' && archiveMode === 'resolutions' && resolutionEditor) && ['today', 'plots', 'archive', 'bucket', 'insights'].includes(route) && !document.activeElement?.matches('input,textarea,select,[aria-expanded=true],[role=option]') && !modal.open) render();
+  if (vaultReady && vault?.user && !(route === 'life' && (resolutionEditor || noteEditing)) && ['today', 'plots', 'archive', 'life', 'insights'].includes(route) && !document.activeElement?.matches('input,textarea,select,[aria-expanded=true],[role=option]') && !modal.open) render();
 }
 function requestBackgroundRefresh() {
   refreshPending = true;
@@ -230,7 +234,7 @@ function auth() {
     }
   };
 }
-const nav = [['today', 'Today'], ['plots', 'Your year'], ['archive', 'Journal'], ['bucket', 'Bucket list'], ['insights', 'Insights'], ['settings', 'Settings']];
+const nav = [['today', 'Today'], ['archive', 'Journal'], ['life', 'Life'], ['plots', 'Your year'], ['insights', 'Insights'], ['settings', 'Settings']];
 function shell(content) {
   const section = route === 'ritual' ? 'today' : route === 'entry' ? 'archive' : route;
   return `<div class="layout" data-view="${section}"><aside class="sidebar">
@@ -394,7 +398,7 @@ function searchEntries() {
 }
 function archive() {
   const arr = archiveMode === 'timeline' ? searchEntries() : [];
-  return header(translate("Your journal"), '', button(icon('calendar') + translate("Choose a date"), 'choose-date')) + `<div class="filters archive-filters"><input id="search" type="search" aria-label="${esc(translate('Search your journal'))}" placeholder="${esc(translate('Search your journal'))}" value="${attr(query)}"><select id="archive-mode" aria-label="${esc(translate("Journal view"))}"><option value="timeline" ${archiveMode === 'timeline' ? 'selected' : ''}>${translate("Timeline")}</option><option value="calendar" ${archiveMode === 'calendar' ? 'selected' : ''}>${translate("Calendar")}</option><option value="chapters" ${archiveMode === 'chapters' ? 'selected' : ''}>${translate("Life chapters")}</option><option value="letters" ${archiveMode === 'letters' ? 'selected' : ''}>${translate("Future letters")}</option><option value="resolutions" ${archiveMode === 'resolutions' ? 'selected' : ''}>${translate("New Year’s resolutions")}</option><option value="trash" ${archiveMode === 'trash' ? 'selected' : ''}>${translate("Trash")}</option></select></div>${archiveMode === 'calendar' ? calendar() : archiveMode === 'chapters' ? chapters() : archiveMode === 'letters' ? letters() : archiveMode === 'trash' ? trashView() : archiveMode === 'resolutions' ? `<div class="stack" id="resolution-entries">${resolutionArchive(vault.records, new Date(), {query,editor:resolutionEditor,locale:locale()})}</div>` : `<div class="entry-list" id="entries">${entryList(arr)}</div>`}`;
+  return header(translate("Your journal"), '', button(icon('calendar') + translate("Choose a date"), 'choose-date')) + `<div class="filters archive-filters"><input id="search" type="search" aria-label="${esc(translate('Search your journal'))}" placeholder="${esc(translate('Search your journal'))}" value="${attr(query)}"><select id="archive-mode" aria-label="${esc(translate("Journal view"))}"><option value="timeline" ${archiveMode === 'timeline' ? 'selected' : ''}>${translate("Timeline")}</option><option value="calendar" ${archiveMode === 'calendar' ? 'selected' : ''}>${translate("Calendar")}</option><option value="chapters" ${archiveMode === 'chapters' ? 'selected' : ''}>${translate("Life chapters")}</option><option value="trash" ${archiveMode === 'trash' ? 'selected' : ''}>${translate("Trash")}</option></select></div>${archiveMode === 'calendar' ? calendar() : archiveMode === 'chapters' ? chapters() : archiveMode === 'trash' ? trashView() : `<div class="entry-list" id="entries">${entryList(arr)}</div>`}`;
 }
 function trashView() {
   const items = Object.entries(vault.records).filter(([id, r]) => id.startsWith('entry:') && r.data.deleted);
@@ -407,6 +411,92 @@ function chapters() {
 function letters() {
   const arr = Object.entries(vault.records).filter(([id, r]) => id.startsWith('letter:') && !r.data.deleted);
   return `<div class="row spread" style="margin-bottom:15px"><h2>${translate("Letters to your future self")}</h2>${button(translate("Write a letter"), 'new-letter', 'primary')}</div><div class="stack">${arr.map(([id, r]) => `<section class="panel"><h3>${esc(r.data.title)}</h3><p class="muted">${r.data.open <= dateKey() ? translate("Ready to open") : translate("Sealed until")} ${esc(dateLabel(r.data.open))}</p>${r.data.open <= dateKey() ? '<p style="white-space:pre-wrap">' + esc(r.data.text) + '</p>' : ''}</section>`).join('') || "<section class=\"panel empty\">" + translate("Write something today for the person you will become.") + "</section>"}</div>`;
+}
+const lifeViews = [['bucket','Bucket list','compass'],['resolutions','New Year’s resolutions','sparkle'],['letters','Future letters','feather'],['notes','Notes','archive']];
+function life() {
+  const tabs = '<nav class="life-tabs" aria-label="'+attr(t('Life view'))+'">'+lifeViews.map(([mode,label,symbol])=>
+    `<button type="button" class="button ${mode===lifeMode?'active':'ghost'}" data-action="life-view" data-mode="${mode}" ${mode===lifeMode?'aria-current="page"':''}>${icon(symbol)}<span>${t(label)}</span></button>`).join('')+'</nav>';
+  let content = '';
+  if (lifeMode==='bucket') content=bucketView(vault.records,{embedded:true});
+  if (lifeMode==='letters') content=letters();
+  if (lifeMode==='resolutions') content=`<div class="filters"><input id="life-search" type="search" aria-label="${attr(t('Search resolutions'))}" placeholder="${attr(t('Search resolutions'))}" value="${attr(lifeQuery)}"></div><div class="stack" id="resolution-entries">${resolutionArchive(vault.records,new Date(),{query:lifeQuery,editor:resolutionEditor,locale:locale()})}</div>`;
+  if (lifeMode==='notes') content=noteEditing ? noteEditor(noteEditing.data) :
+    `<div class="filters note-tools"><input id="life-search" type="search" aria-label="${attr(t('Search notes'))}" placeholder="${attr(t('Search notes'))}" value="${attr(lifeQuery)}">${button(icon('plus')+t('New note'),'new-note','primary')}</div><div id="note-cards">${noteCards(vault.records,lifeQuery)}</div>`;
+  return header(t('Life'))+tabs+content;
+}
+function openLife(mode) {
+  if (!lifeViews.some(([key])=>key===mode)) return;
+  if (route!=='life'||lifeMode!==mode) {
+    resolutionEditor=null;
+    noteEditing=null;
+    lifeQuery='';
+  }
+  route='life';lifeMode=mode;focus=false;render();window.scrollTo(0,0);
+}
+function openNote(id) {
+  const original=vault.get(id);
+  if (!id?.startsWith(notePrefix)||!original||original.deleted) return;
+  noteEditing={id,original,data:structuredClone(original)};
+  lifeMode='notes';route='life';render();window.scrollTo(0,0);
+}
+// Like the resolution editor, notes persist every edit through the encrypted
+// vault, keeping stale device edits as recovery drafts instead of overwriting.
+function saveNote(editor) {
+  const owner=vault;
+  editor.data.updatedAt=Date.now();
+  const data=structuredClone(editor.data);
+  let write;
+  try {
+    if (owner.get(editor.id)!==editor.original) {
+      editor.recovery??='recovery:'+crypto.randomUUID();
+      write=owner.set(editor.recovery,{recordId:editor.id,recoveredAt:Date.now(),record:data});
+    } else {
+      write=owner.set(editor.id,data);
+      editor.original=owner.get(editor.id);
+    }
+  } catch(e) {write=Promise.reject(e);}
+  const pending=write.then(()=>{
+    if(editor.pending===pending) {
+      editor.pending=null;editor.failed=false;
+      if(noteEditing===editor) $('#note-error')?.replaceChildren(editor.recovery?t('Another device edited this note. Your changes are in Recovered drafts.'):'');
+    }
+    return true;
+  },()=>{
+    if(editor.pending===pending) {
+      editor.pending=null;editor.failed=true;
+      if(noteEditing===editor) $('#note-error')?.replaceChildren(t('Device storage failed — keep this tab open'));
+    }
+    return false;
+  });
+  return editor.pending=pending;
+}
+async function finishNote() {
+  const editor=noteEditing;
+  if (!editor) return true;
+  let ok=editor.failed?await saveNote(editor):true;
+  while(editor.pending) ok=await editor.pending;
+  if(!ok||editor.failed) {toast(t('Device storage failed — keep this tab open'));return false;}
+  if(editor.recovery) toast(t('Another device edited this note. Your changes are in Recovered drafts.'));
+  if(noteEditing===editor) noteEditing=null;
+  return true;
+}
+function createNote() {
+  const owner=vault;
+  showModal(t('New note'),noteForm());
+  const form=$('#new-note-form');
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(vault!==owner||!vaultReady) return;
+    const submit=form.querySelector('[type=submit]');
+    submit.disabled=true;
+    try {
+      const id=notePrefix+crypto.randomUUID();
+      await owner.set(id,newNote(form.elements.title.value,form.elements.type.value));
+      if(vault===owner&&form.isConnected){modal.close();openNote(id);}
+    }catch(error){form.querySelector('.error').textContent=t(error.message);}
+    finally{submit.disabled=false;}
+  };
+  form.elements.title.focus();
 }
 function insights() {
   return insightsView({
@@ -425,7 +515,7 @@ function settingsView() {
     groups = [...new Set(catalog.map(t => t.group))];
   return header(translate("Make it yours")) + `<section class="panel settings-group"><h2>${translate("Preferences")}</h2><div class="row spread" style="margin-top:15px"><label for="display-name">${translate("Your first name")}</label><input id="display-name" value="${attr(s.name || '')}" placeholder="${esc(translate("Optional"))}"></div><div class="row spread" style="margin-top:15px"><label for="theme">${translate("Appearance")}</label><select id="theme">${['auto', 'light', 'dark'].map(x => `<option value="${x}" ${s.theme === x ? 'selected' : ''}>${translate(x[0].toUpperCase() + x.slice(1))}</option>`).join('')}</select></div><div class="row spread" style="margin-top:15px"><label for="language">${translate("Language")}</label><select id="language"><option value="auto" ${(s.language ?? languagePreference()) === 'auto' ? 'selected' : ''}>${translate("Browser default")}</option>${[['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français']].map(([value, label]) => `<option value="${value}" ${(s.language ?? languagePreference()) === value ? 'selected' : ''}>${label}</option>`).join('')}</select></div></section><section class="panel settings-group"><div class="section-title"><h2>${translate("Daily trackers")}</h2>${button(translate("New tracker"), 'new-tracker', 'primary')}</div><p class="muted small">${translate("Only enabled trackers appear in the ritual. Turning one off preserves its history.")}</p>${groups.map(g => `<details class="tracker-group" data-group="${attr(g)}"><summary>${esc(trackerGroup(g))}</summary>${catalog.filter(t => t.group === g).map(t => `<div class="tracker-row"><div><strong>${esc(trackerName(t))}</strong><p>${esc(trackerQuestion(t))}${t.condition ? " " + translate("· Conditional") : ''}${t.hidden ? " " + translate("· Hidden plot") : ''}</p></div><div class="row"><input class="switch" type="checkbox" data-tracker-toggle="${attr(t.id)}" aria-label="${attr(translate('Enable {tracker}', {
     tracker: trackerName(t)
-  }))}" ${t.active ? 'checked' : ''}>${button(translate("Edit"), 'edit-tracker', 'ghost', 'data-id="' + attr(t.id) + '"')}</div></div>`).join('')}</details>`).join('')}</section><section class="panel settings-group"><h2>${translate("Daily ritual reminder")}</h2><p class="muted small">${translate("An optional quiet reminder in your own calendar. No streaks or missed-day notifications.")}</p><div class="row" style="margin-top:12px"><input type="time" id="reminder-time" value="21:00" aria-label="${esc(translate("Reminder time"))}">${button(translate("Add daily calendar reminder"), 'reminder')}</div></section><section class="panel settings-group"><h2>${translate("Account & privacy")}</h2><p class="muted" style="margin:10px 0">${esc(vault.user.email)} · ${esc(t(status))}</p><label class="row spread privacy-setting"><span><strong>${t("Lock on every reload")}</strong><small>${t("Require your password each time Still opens or reloads, on every device.")}</small></span><input id="lock-on-reload" class="switch" type="checkbox" ${s.lockOnReload === true ? 'checked' : ''}></label><div class="row">${button(translate("Sync now"), 'sync')}${button(translate("Review conflicts"), 'conflicts')}${vault.recoveredDrafts().length ? button(translate("Recovered drafts"), 'recovered-drafts') : ''}${button(translate("Encrypted backup"), 'export-encrypted')}${button(translate("Restore backup"), 'import-backup')}${button(translate("Export JSON"), 'export-json')}${button(translate("Export Markdown"), 'export-md')}${button(translate("Print / PDF"), 'print')}${button(translate("Lock / reauthenticate"), 'lock') + button(translate("Sign out"), 'logout', 'danger')}</div><input id="backup-input" type="file" accept="application/json,.json" hidden><p class="muted small" style="margin-top:12px">${translate("Your encrypted offline vault is saved on this browser. Signing out locks that encrypted copy. The encrypted backup is password-protected. JSON, Markdown and printed copies are not. Only your password unlocks journal contents. The server stores ciphertext, not journal keys.")}</p></section><section class="panel settings-group about-still"><div class="about-mark">${icon('sprig')}</div><div><h2>${translate("About Still")}</h2><p><strong>Still 2.4.0</strong> · <time datetime="2026-12">${translate("December 2026")}</time></p><p class="muted small">${translate("Created by GPT-6.2 Sol under the supervision of Merlin Hof.")}</p><a class="about-link" href="https://github.com/MerlinHof/still-journal" target="_blank" rel="noopener noreferrer">${t("Still on GitHub")}</a></div></section>`;
+  }))}" ${t.active ? 'checked' : ''}>${button(translate("Edit"), 'edit-tracker', 'ghost', 'data-id="' + attr(t.id) + '"')}</div></div>`).join('')}</details>`).join('')}</section><section class="panel settings-group"><h2>${translate("Daily ritual reminder")}</h2><p class="muted small">${translate("An optional quiet reminder in your own calendar. No streaks or missed-day notifications.")}</p><div class="row" style="margin-top:12px"><input type="time" id="reminder-time" value="21:00" aria-label="${esc(translate("Reminder time"))}">${button(translate("Add daily calendar reminder"), 'reminder')}</div></section><section class="panel settings-group"><h2>${translate("Account & privacy")}</h2><p class="muted" style="margin:10px 0">${esc(vault.user.email)} · ${esc(t(status))}</p><label class="row spread privacy-setting"><span><strong>${t("Lock on every reload")}</strong><small>${t("Require your password each time Still opens or reloads, on every device.")}</small></span><input id="lock-on-reload" class="switch" type="checkbox" ${s.lockOnReload === true ? 'checked' : ''}></label><div class="row">${button(translate("Sync now"), 'sync')}${button(translate("Review conflicts"), 'conflicts')}${vault.recoveredDrafts().length ? button(translate("Recovered drafts"), 'recovered-drafts') : ''}${button(translate("Encrypted backup"), 'export-encrypted')}${button(translate("Restore backup"), 'import-backup')}${button(translate("Export JSON"), 'export-json')}${button(translate("Export Markdown"), 'export-md')}${button(translate("Print / PDF"), 'print')}${button(translate("Lock / reauthenticate"), 'lock') + button(translate("Sign out"), 'logout', 'danger')}</div><input id="backup-input" type="file" accept="application/json,.json" hidden><p class="muted small" style="margin-top:12px">${translate("Your encrypted offline vault is saved on this browser. Signing out locks that encrypted copy. The encrypted backup is password-protected. JSON, Markdown and printed copies are not. Only your password unlocks journal contents. The server stores ciphertext, not journal keys.")}</p></section><section class="panel settings-group about-still"><div class="about-mark">${icon('sprig')}</div><div><h2>${translate("About Still")}</h2><p><strong>Still 2.5.0</strong> · <time datetime="2026-12">${translate("December 2026")}</time></p><p class="muted small">${translate("Created by GPT-6.2 Sol under the supervision of Merlin Hof.")}</p><a class="about-link" href="https://github.com/MerlinHof/still-journal" target="_blank" rel="noopener noreferrer">${t("Still on GitHub")}</a></div></section>`;
 }
 let renderedRoute = '';
 setLanguage(languagePreference(), {
@@ -448,14 +538,14 @@ function render() {
     entry: entryView,
     plots,
     archive,
-    bucket: () => bucketView(vault.records),
+    life,
     insights,
     settings: settingsView
   }[route] || today;
   const openGroups = route === 'settings' && renderedRoute === 'settings'
     ? new Set(Array.from(root.querySelectorAll('.tracker-group[open]'), el => el.dataset.group))
     : null;
-  const screen = route === 'ritual' ? route + ':' + step : route;
+  const screen = route === 'ritual' ? route + ':' + step : route === 'life' ? route + ':' + lifeMode + (noteEditing ? ':'+noteEditing.id : '') : route;
   paint(root, shell(view()), screen !== renderedRoute);
   if (openGroups?.size) {
     for (const group of root.querySelectorAll('.tracker-group')) {
@@ -624,7 +714,7 @@ async function restoreBackup(file) {
     const parsed = JSON.parse(await file.text()),
       records = await vault.importEncrypted(parsed);
     if (!records || typeof records !== 'object' || Array.isArray(records)) throw Error(translate("Invalid backup."));
-    const entries = Object.entries(records).filter(([id, r]) => /^(entry:\d{4}-\d{2}-\d{2}|month:\d{4}-\d{2}|settings|resolution:\d{4}|tracker-deletion:[a-z0-9-]+|chapter:[a-z0-9-]+|letter:[a-z0-9-]+|bucket:[a-z0-9-]+)$/i.test(id) && r?.data && typeof r.data === 'object' && !vault.get(id));
+    const entries = Object.entries(records).filter(([id, r]) => /^(entry:\d{4}-\d{2}-\d{2}|month:\d{4}-\d{2}|settings|resolution:\d{4}|tracker-deletion:[a-z0-9-]+|chapter:[a-z0-9-]+|letter:[a-z0-9-]+|bucket:[a-z0-9-]+|note:[a-z0-9-]+)$/i.test(id) && r?.data && typeof r.data === 'object' && !vault.get(id));
     showModal(translate("Restore encrypted backup"), '<p>' + translate(entries.length === 1 ? 'Restore one missing record. Existing records will not be overwritten.' : 'Restore {count} missing records. Existing records will not be overwritten.', {
       count: entries.length
     }) + '</p><div class="row">' + button(translate("Restore missing records"), 'confirm-restore', 'primary') + '</div>');
@@ -655,7 +745,7 @@ function exportMarkdown() {
   const pages = allEntries().reverse().map(e => '# ' + e.date + '\n\n' + Object.entries(e.answers || {}).map(([id, v]) => '- ' + (trackers().find(t => t.id === id)?.name || id) + ': ' + v).join('\n') + '\n\n## Reflection\n' + e.reflection + '\n\n## Journal\n' + e.text + '\n\n## Memory\n' + e.memory + '\n\n## Intention\n' + e.intention).join('\n\n---\n\n');
   const resolutions = Object.entries(vault.records).filter(([id, row]) => /^resolution:\d{4}$/.test(id) && resolutionGoals(row.data).length)
     .sort(([a],[b]) => a.localeCompare(b)).map(([id,row]) => '# ' + resolutionTitle(Number(id.slice(11))) + '\n\n' + resolutionGoals(row.data).map(g => '## ' + g.title + (g.note ? '\n\n' + g.note : '')).join('\n\n'));
-  return [pages, ...resolutions, bucketMarkdown(vault.records)].filter(Boolean).join('\n\n---\n\n');
+  return [pages, ...resolutions, bucketMarkdown(vault.records), notesMarkdown(vault.records)].filter(Boolean).join('\n\n---\n\n');
 }
 async function addAttachment(file) {
   if (!file) return;
@@ -713,9 +803,9 @@ function editResolution(year) {
   if (!Number.isInteger(year) || year < 1000 || year > 9999) return;
   const original = vault.get(resolutionId(year));
   resolutionEditor = {year, original, goals: [...structuredClone(resolutionGoals(original)), blankGoal()]};
-  route = 'archive';
-  archiveMode = 'resolutions';
-  query = '';
+  route = 'life';
+  lifeMode = 'resolutions';
+  lifeQuery = '';
   render();
   $('#goal-title-' + (resolutionEditor.goals.length - 1))?.focus();
 }
@@ -762,6 +852,16 @@ function autosaveGoals(editor) {
     return false;
   });
   return editor.pending = done;
+}
+async function finishResolution() {
+  const editor=resolutionEditor;
+  if (!editor) return true;
+  let ok=await autosaveGoals(editor);
+  while(editor.pending) ok=await editor.pending;
+  if (!ok) {toast(t('Device storage failed — keep this tab open'));return false;}
+  if (editor.recovery) toast(editor.error);
+  if(resolutionEditor===editor) resolutionEditor=null;
+  return true;
 }
 document.addEventListener('submit', async event => {
   const form = event.target;
@@ -825,12 +925,50 @@ document.addEventListener('click', async ev => {
   try {
     switch (a) {
       case 'nav':
+        if (!await finishNote() || !await finishResolution()) break;
         resolutionEditor = null;
         route = b.dataset.route;
         focus = false;
         render();
         window.scrollTo(0, 0);
         break;
+      case 'life-view':
+        if (await finishNote() && await finishResolution()) openLife(b.dataset.mode);
+        break;
+      case 'new-note':
+        createNote();
+        break;
+      case 'open-note':
+        openNote(b.dataset.id);
+        break;
+      case 'close-note':
+        if(await finishNote()) render();
+        break;
+      case 'add-note-item': {
+        if(!noteEditing) break;
+        const item={id:crypto.randomUUID(),text:'',checked:false};
+        noteEditing.data.items.push(item);
+        $('#note-items').insertAdjacentHTML('beforeend',noteItemRow(item,noteEditing.data.items.length-1,noteEditing.data.type==='checklist'));
+        root.querySelector('[data-note-item="'+CSS.escape(item.id)+'"]').focus();
+        void saveNote(noteEditing);
+        break;
+      }
+      case 'remove-note-item':
+        if(!noteEditing) break;
+        noteEditing.data.items=noteEditing.data.items.filter(i=>i.id!==b.dataset.id);
+        void saveNote(noteEditing);
+        $('#note-items').innerHTML=noteEditing.data.items.map((i,index)=>noteItemRow(i,index,noteEditing.data.type==='checklist')).join('');
+        break;
+      case 'delete-note':
+        if(!noteEditing) break;
+        showModal(t('Remove this note?'),'<p class="muted">'+esc(noteEditing.data.title)+'</p><div class="row">'+button(t('Cancel'),'close-modal')+button(t('Remove'),'confirm-delete-note','danger')+'</div>');
+        break;
+      case 'confirm-delete-note': {
+        const editor=noteEditing;
+        if(!editor||vault.get(editor.id)!==editor.original) {modal.close();toast(t('This note changed on another device. Reopen it before editing.'));break;}
+        await vault.set(editor.id,{...editor.data,deleted:true});
+        noteEditing=null;modal.close();render();break;
+      }
       case 'new-bucket':
       case 'edit-bucket':
         editBucket(a === 'edit-bucket' ? b.dataset.id : null);
@@ -852,8 +990,8 @@ document.addEventListener('click', async ev => {
       }
       case 'today-journal': {
         const mode = b.dataset.mode;
-        if (mode === 'bucket') {route = 'bucket'; render(); window.scrollTo(0,0); break;}
-        if (!['letters', 'chapters', 'calendar'].includes(mode)) break;
+        if (['bucket','letters'].includes(mode)) {openLife(mode); break;}
+        if (!['chapters', 'calendar'].includes(mode)) break;
         resolutionEditor = null;
         archiveMode = mode;
         query = '';
@@ -868,8 +1006,9 @@ document.addEventListener('click', async ev => {
       case 'view-resolutions':
         resolutionEditor = null;
         query = '';
-        route = 'archive';
-        archiveMode = 'resolutions';
+        route = 'life';
+        lifeMode = 'resolutions';
+        lifeQuery = '';
         render();
         window.scrollTo(0, 0);
         break;
@@ -1274,13 +1413,14 @@ document.addEventListener('click', async ev => {
         download('still-journal.md', 'text/markdown', exportMarkdown());
         break;
       case 'print':
-        showModal(translate("Printable journal"), allEntries().reverse().map(e => `<article><h2>${esc(e.date)}</h2><p style="white-space:pre-wrap">${esc([e.reflection, e.text, e.memory, e.grateful, e.intention].filter(Boolean).join('\n\n'))}</p></article><hr>`).join('') + (bucketMarkdown(vault.records) ? '<article><pre style="white-space:pre-wrap">' + esc(bucketMarkdown(vault.records)) + '</pre></article>' : '') + `<div class="row">${button(translate("Print / save PDF"), 'print-now', 'primary')}</div>`);
+        showModal(translate("Printable journal"), allEntries().reverse().map(e => `<article><h2>${esc(e.date)}</h2><p style="white-space:pre-wrap">${esc([e.reflection, e.text, e.memory, e.grateful, e.intention].filter(Boolean).join('\n\n'))}</p></article><hr>`).join('') + ([bucketMarkdown(vault.records),notesMarkdown(vault.records)].filter(Boolean).map(text=>'<article><pre style="white-space:pre-wrap">'+esc(text)+'</pre></article>').join('')) + `<div class="row">${button(translate("Print / save PDF"), 'print-now', 'primary')}</div>`);
         break;
       case 'print-now':
         window.print();
         break;
       case 'lock':
       case 'logout':
+        if (!await finishNote() || !await finishResolution()) break;
         if (recording?.state === 'recording') recording.stop();
         if (a === 'lock') await vault.lock();
         else await vault.close();
@@ -1302,6 +1442,9 @@ document.addEventListener('click', async ev => {
         plotGroup = 'highlights';
         plotSort = 'order';
         archiveMode = 'timeline';
+        lifeMode = 'bucket';
+        lifeQuery = '';
+        noteEditing = null;
         resolutionEditor = null;
         auth();
         break;
@@ -1314,7 +1457,16 @@ document.addEventListener('click', async ev => {
 document.addEventListener('input', ev => {
   const x = ev.target;
   if (!vaultReady || !vault?.user) return;
-  if (x.name === 'goal-title' && x.closest('#resolution-form') && resolutionEditor) {
+  if (noteEditing && (x.id==='note-title'||x.id==='note-text'||x.dataset.noteItem)) {
+    if(x.id==='note-title') noteEditing.data.title=x.value;
+    else if(x.id==='note-text') noteEditing.data.text=x.value;
+    else {const item=noteEditing.data.items.find(i=>i.id===x.dataset.noteItem);if(item)item.text=x.value;}
+    void saveNote(noteEditing);
+  } else if (x.id === 'life-search') {
+    lifeQuery=x.value;
+    if($('#note-cards')) $('#note-cards').innerHTML=noteCards(vault.records,lifeQuery);
+    if($('#resolution-entries')&&!resolutionEditor) $('#resolution-entries').innerHTML=resolutionArchive(vault.records,new Date(),{query:lifeQuery,locale:locale()});
+  } else if (x.name === 'goal-title' && x.closest('#resolution-form') && resolutionEditor) {
     const {goals} = resolutionEditor, index = Number(x.id.slice('goal-title-'.length));
     goals[index].title = x.value;
     if (index === goals.length - 1 && x.value.trim()) {
@@ -1340,7 +1492,6 @@ document.addEventListener('input', ev => {
     query = x.value;
     const arr = searchEntries();
     if ($('#entries')) $('#entries').innerHTML = entryList(arr);
-    if ($('#resolution-entries') && !resolutionEditor) $('#resolution-entries').innerHTML = resolutionArchive(vault.records, new Date(), {query,locale:locale()});
   } else if (x.id === 'display-name') setSettings({
     name: x.value
   });
@@ -1348,13 +1499,16 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', async ev => {
   const x = ev.target;
   if (!vaultReady || !vault?.user) return;
-  if (x.dataset.bucketToggle) {
+  if (noteEditing && x.dataset.noteCheck) {
+    const item=noteEditing.data.items.find(i=>i.id===x.dataset.noteCheck);
+    if(item){item.checked=x.checked;void saveNote(noteEditing);}
+  } else if (x.dataset.bucketToggle) {
     const id = x.dataset.bucketToggle, item = vault.get(id);
     if (!id.startsWith(bucketPrefix) || !item || item.deleted) return;
     try {
       // Quick check-off uses today; editing can replace or remove the date.
       await vault.set(id, {...item, completed:x.checked, completedOn:x.checked ? dateKey() : ''});
-      if (route === 'bucket') {
+      if (route === 'life' && lifeMode === 'bucket') {
         render();
         root.querySelector('[data-bucket-toggle="' + CSS.escape(id) + '"]')?.focus({preventScroll:true});
       }
@@ -1459,6 +1613,9 @@ document.addEventListener('keydown', e => {
       b.click();
     }
   }
+});
+window.addEventListener('beforeunload', event => {
+  if(noteEditing?.pending || noteEditing?.failed) {event.preventDefault();event.returnValue='';}
 });
 window.addEventListener('pagehide', event => {
   if (event.persisted && vaultReady) {

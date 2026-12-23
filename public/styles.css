@@ -389,3 +389,38 @@ input[type=checkbox]:not(.switch):checked::before{scale:1;opacity:1}
 .bucket-month-track i{display:block;width:100%;border-radius:8px;background:linear-gradient(0deg,color-mix(in srgb,var(--accent) 78%,var(--paper)),var(--accent))}
 .bucket-months small{font-size:clamp(8px,2.1vw,11px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:5px}
 .bucket-moment-date{display:block;color:var(--muted);font-size:12px;border:0;padding:2px 0;background:none;text-align:left;text-decoration:underline;text-underline-offset:3px}
+
+/* Life uses the same quiet surfaces and controls as the journal. */
+.life-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;border:1px solid var(--line);border-radius:16px;background:var(--shelf);margin-bottom:var(--space-card)}
+.life-tabs .button{width:100%;height:100%;min-height:44px;padding:7px;line-height:1.2;border:1px solid transparent;color:var(--muted)}
+.life-tabs .button.active{background:var(--paper);color:var(--accent);border-color:var(--line);box-shadow:var(--shadow)}
+.life-tabs .button span{min-width:0}
+.note-tools{display:grid;grid-template-columns:minmax(0,1fr) auto}
+#life-search{width:100%;min-width:0}
+.note-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.note-card{display:grid;grid-template-columns:42px minmax(0,1fr) 16px;align-items:start;text-align:left;gap:14px;min-height:150px;transition:border-color .18s,box-shadow .18s}
+.note-card>svg{align-self:center;color:var(--muted)}
+.note-card-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,var(--soft),var(--paper));color:var(--accent)}
+.note-card-mark svg{width:21px;height:21px}
+.note-card-copy{min-width:0}
+.note-card h3{margin:4px 0 9px;overflow-wrap:anywhere}
+.note-card p{color:var(--muted);font-size:13px;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding-bottom:.12em}
+@media(hover:hover) and (pointer:fine){.note-card:hover{border-color:var(--accent)}}
+.note-editor-toolbar{margin-bottom:12px}
+.note-editor{display:grid;gap:16px}
+.note-editor #note-title{font:400 27px/1.3 var(--serif);border-color:transparent;background:transparent;padding-inline:0;border-bottom:1px solid var(--line);border-radius:0}
+.note-editor #note-text{min-height:240px;min-height:clamp(240px,45vh,500px);background:transparent;padding:10px 0;border:0;line-height:1.75;resize:vertical}
+.note-item{display:grid;grid-template-columns:22px minmax(0,1fr) 38px;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--line)}
+.note-item input[type=text]{border-color:transparent;background:transparent;width:100%;padding-inline:6px}
+.note-item input[type=checkbox]{width:20px;height:20px}
+.note-item:has(input:checked) input[type=text]{color:var(--muted);text-decoration:line-through}
+.note-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);justify-self:center}
+.note-item .button{padding:0;font-size:19px}
+.note-editor [data-action=add-note-item]{justify-self:start}
+.note-editor .row.spread .error{flex:1}
+@media(max-width:600px){
+ .life-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .life-tabs .button{justify-content:flex-start;padding-inline:10px;text-align:left}
+ .note-cards{grid-template-columns:minmax(0,1fr)}
+ .note-card{min-height:115px}
+}

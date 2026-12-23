@@ -31,10 +31,11 @@ const row = item => {
     ${button(t('Edit'), 'edit-bucket', 'ghost', extra)}
   </div>`;
 };
-export function bucketView(records) {
+export function bucketView(records, {embedded=false} = {}) {
   const {items, completed, open} = bucketStats(records);
   const progress = items.length ? completed.length / items.length * 100 : 0;
-  return header(t('Bucket list'), t('Things you would love to experience.'), button(icon('plus') + t('Add a wish'), 'new-bucket', 'primary')) +
+  const add = button(icon('plus') + t('Add a wish'), 'new-bucket', 'primary');
+  return (embedded ? '<div class="section-title"><h2>'+t('Bucket list')+'</h2>'+add+'</div>' : header(t('Bucket list'), t('Things you would love to experience.'), add)) +
     `<section class="panel bucket-summary"><div class="section-title"><div><div class="eyebrow">${t('Wishes fulfilled')}</div><div class="metric">${completed.length}<span class="bucket-total"> / ${items.length}</span></div></div><span class="bucket-emblem">${icon('compass')}</span></div><div class="bar-track" role="progressbar" aria-label="${attr(t('Wishes fulfilled'))}" aria-valuenow="${completed.length}" aria-valuemin="0" aria-valuemax="${Math.max(1,items.length)}"><i style="width:${progress}%"></i></div></section>
     <div class="stack"><section class="panel"><div class="section-title"><h2>${t('Someday')}</h2><span class="muted small">${quantity(open.length, '{count} wish', '{count} wishes')}</span></div>
     ${open.length ? open.map(row).join('') : `<div class="empty"><p>${t(items.length ? 'Room for new dreams.' : 'What’s something you’ve always wanted to do?')}</p>${button(icon('plus') + t('Add a wish'), 'new-bucket', 'ghost')}</div>`}</section>
@@ -57,7 +58,7 @@ export function bucketMilestones(records, period, {showEmpty = false} = {}) {
   })) : [];
   const peak = Math.max(1,...months.map(m=>m.count));
   const chart = months.length && dated.length ? `<div class="bucket-months" role="list" aria-label="${attr(t('Wishes by month'))}">${months.map(m=>`<div role="listitem" aria-label="${attr(m.label+': '+m.count)}"><span>${m.count || ''}</span><div class="bucket-month-track"><i style="height:${m.count/peak*100}%"></i></div><small>${esc(m.label)}</small></div>`).join('')}</div>` : '';
-  return `<section class="panel reflection-panel bucket-milestones"><div class="section-title"><div><h2>${t('Bucket list moments')}</h2><p class="muted small">${esc(periodCount)}</p></div>${button(t('Bucket list') + icon('arrow'), 'nav', 'ghost', 'data-route="bucket"')}</div>
+  return `<section class="panel reflection-panel bucket-milestones"><div class="section-title"><div><h2>${t('Bucket list moments')}</h2><p class="muted small">${esc(periodCount)}</p></div>${button(t('Bucket list') + icon('arrow'), 'life-view', 'ghost', 'data-mode="bucket"')}</div>
     ${chart}
     ${dated.length ? `<ul class="bucket-moment-list">${dated.map(item => `<li><span class="bucket-moment-icon">${icon('check')}</span><div><strong>${esc(item.title)}</strong><button type="button" class="bucket-moment-date" data-action="open-date" data-date="${attr(item.completedOn)}">${esc(dateLabel(item.completedOn))}</button></div></li>`).join('')}</ul>` : `<p class="muted">${t('No dated wishes fulfilled in this period.')}</p>`}
     ${period.length !== 10 && undated.length ? `<small class="bucket-undated">${quantity(undated.length, '{count} fulfilled wish has no date.', '{count} fulfilled wishes have no date.')}</small>` : ''}</section>`;

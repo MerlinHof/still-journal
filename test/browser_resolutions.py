@@ -68,7 +68,7 @@ def run():
                     assert halo.evaluate("(el) => getComputedStyle(el).animationName") == "none"
                     a.emulate_media(reduced_motion="no-preference")
                     a.get_by_role("button",name="Add a goal",exact=True).click()
-                    expect(a.locator("#search")).to_be_visible()
+                    expect(a.locator("#life-search")).to_be_visible()
                     expect(a.locator("dialog[open]")).to_have_count(0)
                     a.locator("#goal-title-0").fill("Take a long walk")
                     expect(a.locator("#resolution-form textarea")).to_have_count(0)
@@ -107,6 +107,7 @@ def run():
                         b.locator(f'.nav [data-route={route}]').tap()
                         expect(b.locator(f'.nav [data-route={route}]')).to_have_attribute('aria-current', 'page')
                     b.locator("#search").focus()
+                    b.wait_for_timeout(400)
                     assert b.evaluate("""() => {
                       const before = document.querySelector('.sidebar').getBoundingClientRect().bottom;
                       const viewport = window.visualViewport;
@@ -119,7 +120,7 @@ def run():
                     }""")
                     for width in [320, 390, 430]:
                         b.set_viewport_size({"width":width,"height":750})
-                        for name in ['Timeline', 'Calendar', 'Life chapters', 'Future letters', 'Trash', 'New Year’s resolutions']:
+                        for name in ['Timeline', 'Calendar', 'Life chapters', 'Trash']:
                             b.locator(".archive-filters .select-ui-trigger").tap()
                             b.locator(".archive-filters .select-ui-menu button").filter(has_text=name).tap(timeout=5000)
                             search = b.locator("#search").bounding_box()
@@ -133,12 +134,14 @@ def run():
                             assert search["width"] >= 120 and search["x"] + search["width"] <= dropdown["x"], (width,name)
                             assert b.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,name)
                     b.set_viewport_size({"width":390,"height":750})
+                    b.locator(".nav [data-route=life]").tap()
+                    b.locator(".life-tabs [data-mode=resolutions]").tap()
                     expect(b.locator(".resolution-goals li")).to_have_text(["Take a long walk","Leave space for music"])
-                    b.locator("#search").fill("walk")
+                    b.locator("#life-search").fill("walk")
                     expect(b.locator(".resolution-goals li")).to_have_text(["Take a long walk","Leave space for music"])
-                    b.locator("#search").fill("nonsense query")
+                    b.locator("#life-search").fill("nonsense query")
                     expect(b.get_by_text("No matching resolutions.")).to_be_visible()
-                    b.locator("#search").clear()
+                    b.locator("#life-search").clear()
                     b.locator("button[data-action='edit-resolution'][data-year='2027']").click()
                     expect(b.locator("#goal-title-1")).to_have_value("Leave space for music")
                     expect(b.locator("#goal-title-2")).to_be_focused()
@@ -186,7 +189,7 @@ def run():
                     assert b.get_by_role("dialog").bounding_box()["width"] <= 390
                     b.keyboard.press("Escape")
                     a.get_by_role("button",name="Settings",exact=True).click()
-                    expect(a.get_by_text("Still 2.4.0", exact=True)).to_be_visible()
+                    expect(a.get_by_text("Still 2.5.0", exact=True)).to_be_visible()
                     expect(a.get_by_role("link",name="Still on GitHub")).to_have_attribute("href","https://github.com/MerlinHof/still-journal")
                     with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
                         a.locator("#lock-on-reload").check()
