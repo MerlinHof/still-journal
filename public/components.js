@@ -42,6 +42,11 @@ const iconPaths = {
   sprig: '<path d="M5 21c3-10 6-12 15-17-1 7-5 12-11 13m0 0C4 16 3 12 3 9c4 1 7 3 7 6"/>'
 };
 const icon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[id] || ''}</svg>`;
+// A single navigation component for both the daily ritual and Life.
+function sectionTabs({label,action,items,kind='page',className=''}) {
+  return `<nav class="section-tabs ${attr(className)}" aria-label="${attr(label)}" style="--tab-count:${items.length}">${items.map(item=>
+    `<button type="button" class="section-tab${item.selected?' active':''}" data-action="${attr(action)}" data-${kind==='step'?'step':'mode'}="${attr(item.value)}" ${item.selected?'aria-current="'+kind+'"':''}>${icon(item.icon)}<span>${esc(item.label)}</span></button>`).join('')}</nav>`;
+}
 function header(title, desc = '', right = '') {
   return `<header class="page-head"><div class="page-head-copy"><h1>${title}</h1>${desc ? '<p>' + desc + '</p>' : ''}</div>${right}</header>`;
 }
@@ -57,4 +62,4 @@ function attachments(e, editable = true) {
 function entryList(arr) {
   return arr.length ? arr.map(e => `<button class="entry-card" data-action="open-date" data-date="${e.date}"><div><small>${esc(dateLabel(e.date))} · ${e.completed ? translate("Completed") : translate("Draft")}</small><h3>${esc(e.memory || translate("Daily journal"))}</h3><p>${esc((e.text || e.reflection || Object.values(e.answers || {}).join(' · ') || translate("No writing yet.")).slice(0, 180))}</p></div>${icon("chevron")}</button>`).join('') : "<section class=\"panel empty\"><h2>" + translate("No pages here yet.") + "</h2><p>" + translate("When you write or answer a question, your day will appear here.") + "</p></section>";
 }
-export { esc, attr, safeColor, dateLabel, button, icon, header, wordCount, attachments, entryList };
+export { esc, attr, safeColor, dateLabel, button, icon, header, sectionTabs, wordCount, attachments, entryList };

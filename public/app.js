@@ -13,7 +13,7 @@ import { trackerName, trackerQuestion, trackerGroup, trackerOption, answerLabel 
 import { Vault } from "./store.js";
 import { reflectOnDevice } from "./insights.js";
 import { defaults, dateKey, dateObj, emptyEntry, trackerCatalog, trackerDeletionPrefix } from "./trackers.js";
-import { esc, attr, safeColor, dateLabel, button, icon, header, wordCount, attachments, entryList } from "./components.js";
+import { esc, attr, safeColor, dateLabel, button, icon, header, wordCount, attachments, entryList, sectionTabs } from "./components.js";
 import { questions, position, resumeIndex } from "./ritual.js";
 import { paint } from "./motion.js";
 const $ = s => document.querySelector(s),
@@ -409,20 +409,31 @@ function chapters() {
   return `<div class="row spread" style="margin-bottom:15px"><h2>${translate("Life chapters")}</h2>${button(translate("New chapter"), 'new-chapter', 'primary')}</div><div class="stack">${arr.map(([id, r]) => `<section class="panel"><h3>${esc(r.data.title)}</h3><p class="muted">${esc(dateLabel(r.data.start))} — ${esc(r.data.end ? dateLabel(r.data.end) : translate('Present'))}</p><p style="white-space:pre-wrap">${esc(r.data.description)}</p><p class="muted">${allEntries().filter(e => e.date >= r.data.start && (!r.data.end || e.date <= r.data.end)).length} journal pages</p>${button(translate("View pages"), 'chapter-pages', '', 'data-id="' + id + '"')} ${button(translate("Edit"), 'edit-chapter', 'ghost', 'data-id="' + id + '"')}</section>`).join('') || "<section class=\"panel empty\">" + translate("Give a chapter of your life a name.") + "</section>"}</div>`;
 }
 function letters() {
-  const arr = Object.entries(vault.records).filter(([id, r]) => id.startsWith('letter:') && !r.data.deleted);
-  return `<div class="row spread" style="margin-bottom:15px"><h2>${translate("Letters to your future self")}</h2>${button(translate("Write a letter"), 'new-letter', 'primary')}</div><div class="stack">${arr.map(([id, r]) => `<section class="panel"><h3>${esc(r.data.title)}</h3><p class="muted">${r.data.open <= dateKey() ? translate("Ready to open") : translate("Sealed until")} ${esc(dateLabel(r.data.open))}</p>${r.data.open <= dateKey() ? '<p style="white-space:pre-wrap">' + esc(r.data.text) + '</p>' : ''}</section>`).join('') || "<section class=\"panel empty\">" + translate("Write something today for the person you will become.") + "</section>"}</div>`;
+  const arr = Object.entries(vault.records).filter(([id,r])=>id.startsWith('letter:')&&!r.data.deleted);
+  return `<div class="stack">${arr.map(([id,r])=>{
+    const ready=r.data.open<=dateKey(),unread=ready&&!r.data.openedAt;
+    return `<section class="panel letter-card" id="letter-${attr(id)}"><div class="section-title"><div><h3>${esc(r.data.title)}</h3><p class="muted small">${t(ready?unread?'Ready to open':'Opened letter':'Sealed until')} · ${esc(dateLabel(r.data.open))}</p></div>${unread?button(t('Open letter'),'read-letter','', 'data-id="'+attr(id)+'"'):''}</div>${ready&&!unread?'<p style="white-space:pre-wrap">'+esc(r.data.text)+'</p>':''}</section>`;
+  }).join('') || '<section class="panel empty">'+t('Write something today for the person you will become.')+'</section>'}</div>`;
 }
-const lifeViews = [['bucket','Bucket list','compass'],['resolutions','New Year’s resolutions','sparkle'],['letters','Future letters','feather'],['notes','Notes','archive']];
+const lifeViews = [
+  ['bucket','Bucket list','compass','Bucket list'],
+  ['resolutions','New Year’s resolutions','sparkle','Resolutions'],
+  ['letters','Future letters','feather','Future letters'],
+  ['notes','Notes','archive','Notes']
+];
 function life() {
-  const tabs = '<nav class="life-tabs" aria-label="'+attr(t('Life view'))+'">'+lifeViews.map(([mode,label,symbol])=>
-    `<button type="button" class="button ${mode===lifeMode?'active':'ghost'}" data-action="life-view" data-mode="${mode}" ${mode===lifeMode?'aria-current="page"':''}>${icon(symbol)}<span>${t(label)}</span></button>`).join('')+'</nav>';
-  let content = '';
-  if (lifeMode==='bucket') content=bucketView(vault.records,{embedded:true});
-  if (lifeMode==='letters') content=letters();
+  const current=lifeViews.find(([mode])=>mode===lifeMode);
+  const tabs=sectionTabs({label:t('Life view'),action:'life-view',className:'life-tabs',items:lifeViews.map(([value,,symbol,label])=>({value,label:t(label),icon:symbol,selected:lifeMode===value}))});
+  let content = '', action='';
+  if (lifeMode==='bucket') {content=bucketView(vault.records,{embedded:true});action=button(icon('plus')+t('Add a wish'),'new-bucket','primary');}
+  if (lifeMode==='letters') {content=letters();action=button(icon('plus')+t('Write a letter'),'new-letter','primary');}
   if (lifeMode==='resolutions') content=`<div class="filters"><input id="life-search" type="search" aria-label="${attr(t('Search resolutions'))}" placeholder="${attr(t('Search resolutions'))}" value="${attr(lifeQuery)}"></div><div class="stack" id="resolution-entries">${resolutionArchive(vault.records,new Date(),{query:lifeQuery,editor:resolutionEditor,locale:locale()})}</div>`;
-  if (lifeMode==='notes') content=noteEditing ? noteEditor(noteEditing.data) :
-    `<div class="filters note-tools"><input id="life-search" type="search" aria-label="${attr(t('Search notes'))}" placeholder="${attr(t('Search notes'))}" value="${attr(lifeQuery)}">${button(icon('plus')+t('New note'),'new-note','primary')}</div><div id="note-cards">${noteCards(vault.records,lifeQuery)}</div>`;
-  return header(t('Life'))+tabs+content;
+  if (lifeMode==='notes') {
+    content=noteEditing ? noteEditor(noteEditing.data) :
+      `<div class="filters"><input id="life-search" type="search" aria-label="${attr(t('Search notes'))}" placeholder="${attr(t('Search notes'))}" value="${attr(lifeQuery)}"></div><div id="note-cards">${noteCards(vault.records,lifeQuery)}</div>`;
+    if(!noteEditing) action=button(icon('plus')+t('New note'),'new-note','primary');
+  }
+  return header(t(current[1]),'',action)+tabs+content;
 }
 function openLife(mode) {
   if (!lifeViews.some(([key])=>key===mode)) return;
@@ -515,7 +526,7 @@ function settingsView() {
     groups = [...new Set(catalog.map(t => t.group))];
   return header(translate("Make it yours")) + `<section class="panel settings-group"><h2>${translate("Preferences")}</h2><div class="row spread" style="margin-top:15px"><label for="display-name">${translate("Your first name")}</label><input id="display-name" value="${attr(s.name || '')}" placeholder="${esc(translate("Optional"))}"></div><div class="row spread" style="margin-top:15px"><label for="theme">${translate("Appearance")}</label><select id="theme">${['auto', 'light', 'dark'].map(x => `<option value="${x}" ${s.theme === x ? 'selected' : ''}>${translate(x[0].toUpperCase() + x.slice(1))}</option>`).join('')}</select></div><div class="row spread" style="margin-top:15px"><label for="language">${translate("Language")}</label><select id="language"><option value="auto" ${(s.language ?? languagePreference()) === 'auto' ? 'selected' : ''}>${translate("Browser default")}</option>${[['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français']].map(([value, label]) => `<option value="${value}" ${(s.language ?? languagePreference()) === value ? 'selected' : ''}>${label}</option>`).join('')}</select></div></section><section class="panel settings-group"><div class="section-title"><h2>${translate("Daily trackers")}</h2>${button(translate("New tracker"), 'new-tracker', 'primary')}</div><p class="muted small">${translate("Only enabled trackers appear in the ritual. Turning one off preserves its history.")}</p>${groups.map(g => `<details class="tracker-group" data-group="${attr(g)}"><summary>${esc(trackerGroup(g))}</summary>${catalog.filter(t => t.group === g).map(t => `<div class="tracker-row"><div><strong>${esc(trackerName(t))}</strong><p>${esc(trackerQuestion(t))}${t.condition ? " " + translate("· Conditional") : ''}${t.hidden ? " " + translate("· Hidden plot") : ''}</p></div><div class="row"><input class="switch" type="checkbox" data-tracker-toggle="${attr(t.id)}" aria-label="${attr(translate('Enable {tracker}', {
     tracker: trackerName(t)
-  }))}" ${t.active ? 'checked' : ''}>${button(translate("Edit"), 'edit-tracker', 'ghost', 'data-id="' + attr(t.id) + '"')}</div></div>`).join('')}</details>`).join('')}</section><section class="panel settings-group"><h2>${translate("Daily ritual reminder")}</h2><p class="muted small">${translate("An optional quiet reminder in your own calendar. No streaks or missed-day notifications.")}</p><div class="row" style="margin-top:12px"><input type="time" id="reminder-time" value="21:00" aria-label="${esc(translate("Reminder time"))}">${button(translate("Add daily calendar reminder"), 'reminder')}</div></section><section class="panel settings-group"><h2>${translate("Account & privacy")}</h2><p class="muted" style="margin:10px 0">${esc(vault.user.email)} · ${esc(t(status))}</p><label class="row spread privacy-setting"><span><strong>${t("Lock on every reload")}</strong><small>${t("Require your password each time Still opens or reloads, on every device.")}</small></span><input id="lock-on-reload" class="switch" type="checkbox" ${s.lockOnReload === true ? 'checked' : ''}></label><div class="row">${button(translate("Sync now"), 'sync')}${button(translate("Review conflicts"), 'conflicts')}${vault.recoveredDrafts().length ? button(translate("Recovered drafts"), 'recovered-drafts') : ''}${button(translate("Encrypted backup"), 'export-encrypted')}${button(translate("Restore backup"), 'import-backup')}${button(translate("Export JSON"), 'export-json')}${button(translate("Export Markdown"), 'export-md')}${button(translate("Print / PDF"), 'print')}${button(translate("Lock / reauthenticate"), 'lock') + button(translate("Sign out"), 'logout', 'danger')}</div><input id="backup-input" type="file" accept="application/json,.json" hidden><p class="muted small" style="margin-top:12px">${translate("Your encrypted offline vault is saved on this browser. Signing out locks that encrypted copy. The encrypted backup is password-protected. JSON, Markdown and printed copies are not. Only your password unlocks journal contents. The server stores ciphertext, not journal keys.")}</p></section><section class="panel settings-group about-still"><div class="about-mark">${icon('sprig')}</div><div><h2>${translate("About Still")}</h2><p><strong>Still 2.5.0</strong> · <time datetime="2026-12">${translate("December 2026")}</time></p><p class="muted small">${translate("Created by GPT-6.2 Sol under the supervision of Merlin Hof.")}</p><a class="about-link" href="https://github.com/MerlinHof/still-journal" target="_blank" rel="noopener noreferrer">${t("Still on GitHub")}</a></div></section>`;
+  }))}" ${t.active ? 'checked' : ''}>${button(translate("Edit"), 'edit-tracker', 'ghost', 'data-id="' + attr(t.id) + '"')}</div></div>`).join('')}</details>`).join('')}</section><section class="panel settings-group"><h2>${translate("Daily ritual reminder")}</h2><p class="muted small">${translate("An optional quiet reminder in your own calendar. No streaks or missed-day notifications.")}</p><div class="row" style="margin-top:12px"><input type="time" id="reminder-time" value="21:00" aria-label="${esc(translate("Reminder time"))}">${button(translate("Add daily calendar reminder"), 'reminder')}</div></section><section class="panel settings-group"><h2>${translate("Account & privacy")}</h2><p class="muted" style="margin:10px 0">${esc(vault.user.email)} · ${esc(t(status))}</p><label class="row spread privacy-setting"><span><strong>${t("Lock on every reload")}</strong><small>${t("Require your password each time Still opens or reloads, on every device.")}</small></span><input id="lock-on-reload" class="switch" type="checkbox" ${s.lockOnReload === true ? 'checked' : ''}></label><div class="row">${button(translate("Sync now"), 'sync')}${button(translate("Review conflicts"), 'conflicts')}${vault.recoveredDrafts().length ? button(translate("Recovered drafts"), 'recovered-drafts') : ''}${button(translate("Encrypted backup"), 'export-encrypted')}${button(translate("Restore backup"), 'import-backup')}${button(translate("Export JSON"), 'export-json')}${button(translate("Export Markdown"), 'export-md')}${button(translate("Print / PDF"), 'print')}${button(translate("Lock / reauthenticate"), 'lock') + button(translate("Sign out"), 'logout', 'danger')}</div><input id="backup-input" type="file" accept="application/json,.json" hidden><p class="muted small" style="margin-top:12px">${translate("Your encrypted offline vault is saved on this browser. Signing out locks that encrypted copy. The encrypted backup is password-protected. JSON, Markdown and printed copies are not. Only your password unlocks journal contents. The server stores ciphertext, not journal keys.")}</p></section><section class="panel settings-group about-still"><div class="about-mark">${icon('sprig')}</div><div><h2>${translate("About Still")}</h2><p><strong>Still 2.5.1</strong> · <time datetime="2026-12">${translate("December 2026")}</time></p><p class="muted small">${translate("Created by GPT-6.2 Sol under the supervision of Merlin Hof.")}</p><a class="about-link" href="https://github.com/MerlinHof/still-journal" target="_blank" rel="noopener noreferrer">${t("Still on GitHub")}</a></div></section>`;
 }
 let renderedRoute = '';
 setLanguage(languagePreference(), {
@@ -936,6 +947,7 @@ document.addEventListener('click', async ev => {
         if (await finishNote() && await finishResolution()) openLife(b.dataset.mode);
         break;
       case 'new-note':
+        if(b.dataset.cueMode) openLife('notes');
         createNote();
         break;
       case 'open-note':
@@ -971,6 +983,7 @@ document.addEventListener('click', async ev => {
       }
       case 'new-bucket':
       case 'edit-bucket':
+        if(b.dataset.cueMode) openLife('bucket');
         editBucket(a === 'edit-bucket' ? b.dataset.id : null);
         break;
       case 'delete-bucket': {
@@ -990,7 +1003,7 @@ document.addEventListener('click', async ev => {
       }
       case 'today-journal': {
         const mode = b.dataset.mode;
-        if (['bucket','letters'].includes(mode)) {openLife(mode); break;}
+        if (['bucket','letters','notes'].includes(mode)) {openLife(mode); break;}
         if (!['chapters', 'calendar'].includes(mode)) break;
         resolutionEditor = null;
         archiveMode = mode;
@@ -1261,7 +1274,16 @@ document.addEventListener('click', async ev => {
           showModal(c.title, entryList(allEntries().filter(e => e.date >= c.start && (!c.end || e.date <= c.end))));
           break;
         }
+      case 'read-letter': {
+        const id=b.dataset.id, letter=vault.get(id);
+        if(!id?.startsWith('letter:')||!letter||letter.deleted||letter.open>dateKey()) break;
+        if(!letter.openedAt) await vault.set(id,{...letter,openedAt:Date.now()});
+        openLife('letters');
+        document.getElementById('letter-'+id)?.scrollIntoView({block:'center',behavior:'smooth'});
+        break;
+      }
       case 'new-letter':
+        if(b.dataset.cueMode) openLife('letters');
         recordForm('letter');
         break;
       case 'insight-prev':

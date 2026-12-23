@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as temp:
     sw = site / "public" / "sw.js"
     index = site / "public" / "index.html"
     new_sw, new_index = sw.read_text(), index.read_text()
-    sw.write_text(new_sw.replace("v25", "v24").replace("await self.skipWaiting();", ""))
+    sw.write_text(new_sw.replace("v26", "v25").replace("await self.skipWaiting();", ""))
     index.write_text(new_index.replace("<body>", '<body data-test-shell="old">'))
     env = {**os.environ, "PORT": url.rsplit(":",1)[1], "DATA_DIR": str(site / "data"),
            "PUBLIC_ORIGIN": url, "STILL_ENV": "test"}
@@ -44,10 +44,10 @@ with tempfile.TemporaryDirectory() as temp:
                   const reg = await navigator.serviceWorker.getRegistration();
                   return !reg.installing && !reg.waiting;
                 }""")
-                assert first.evaluate("caches.has('still-shell-v24')")
+                assert first.evaluate("caches.has('still-shell-v25')")
                 (site / "today-cues.js").rename(site / "public" / "today-cues.js")
                 first.evaluate("async () => (await navigator.serviceWorker.ready).update()")
-                first.wait_for_function("""async () => await caches.has('still-shell-v25') && !await caches.has('still-shell-v24')""")
+                first.wait_for_function("""async () => await caches.has('still-shell-v26') && !await caches.has('still-shell-v25')""")
                 assert first.locator("body").get_attribute("data-test-shell") == "old", "Updating shouldn't reload an open journal"
                 # Wait until this client is claimed, not just until activate starts.
                 first.wait_for_function("""async () => {

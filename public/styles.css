@@ -137,9 +137,6 @@ form,.field{display:grid;gap:10px}
 .ritual .step-header .button{margin-inline-start:-8px}
 .progress{height:3px;background:var(--soft);border-radius:4px;overflow:hidden;margin:12px 0 15px}
 .progress>div{height:100%;background:var(--accent);transition:width .24s var(--ease-quiet)}
-.ritual-stages{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;border-radius:15px;background:var(--soft);padding:4px;margin-bottom:27px}
-.ritual-stages .button{min-height:40px;padding:5px 3px;border:0;border-radius:12px;font-size:12px}
-.ritual-stages .button[aria-current=step],.ritual-stages .button.active{background:var(--paper);box-shadow:0 1px 4px #18271e1c}
 .question{text-align:center;margin:15px 0 19px}
 .question h2{max-width:21ch;margin:6px auto 0;font-size:clamp(30px,3.8vw,46px)}
 .options{display:grid;gap:7px}
@@ -218,7 +215,6 @@ dialog::backdrop{background:color-mix(in srgb,#21172e 56%,transparent);backdrop-
 #toast.visible{display:block}
 
 
-.ritual-stages .button.active{background:var(--accent);color:var(--accent-ink)}
 .progress{margin:14px 0 20px}
 .option-mark svg{width:16px;height:16px;animation:mark-in .25s var(--ease-quiet)}
 @keyframes mark-in{from{scale:.45;opacity:.1}}
@@ -391,11 +387,6 @@ input[type=checkbox]:not(.switch):checked::before{scale:1;opacity:1}
 .bucket-moment-date{display:block;color:var(--muted);font-size:12px;border:0;padding:2px 0;background:none;text-align:left;text-decoration:underline;text-underline-offset:3px}
 
 /* Life uses the same quiet surfaces and controls as the journal. */
-.life-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;border:1px solid var(--line);border-radius:16px;background:var(--shelf);margin-bottom:var(--space-card)}
-.life-tabs .button{width:100%;height:100%;min-height:44px;padding:7px;line-height:1.2;border:1px solid transparent;color:var(--muted)}
-.life-tabs .button.active{background:var(--paper);color:var(--accent);border-color:var(--line);box-shadow:var(--shadow)}
-.life-tabs .button span{min-width:0}
-.note-tools{display:grid;grid-template-columns:minmax(0,1fr) auto}
 #life-search{width:100%;min-width:0}
 .note-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 .note-card{display:grid;grid-template-columns:42px minmax(0,1fr) 16px;align-items:start;text-align:left;gap:14px;min-height:150px;transition:border-color .18s,box-shadow .18s}
@@ -419,8 +410,30 @@ input[type=checkbox]:not(.switch):checked::before{scale:1;opacity:1}
 .note-editor [data-action=add-note-item]{justify-self:start}
 .note-editor .row.spread .error{flex:1}
 @media(max-width:600px){
- .life-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
- .life-tabs .button{justify-content:flex-start;padding-inline:10px;text-align:left}
  .note-cards{grid-template-columns:minmax(0,1fr)}
  .note-card{min-height:115px}
+}
+
+/* Shared, calm section navigation. The same geometry, icons and indicator
+   in Life and the ritual, with no different active styles. */
+.section-tabs{display:grid;grid-template-columns:repeat(var(--tab-count),minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--shelf) 65%,var(--bg));margin-bottom:var(--space-card)}
+.section-tab{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:9px 5px 12px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--muted);font:550 13px/1.16 var(--sans);text-align:center;transition:background .18s,color .18s,border-color .18s}
+.section-tab svg{width:18px;height:18px;flex:none}
+.section-tab span{min-width:0;overflow-wrap:anywhere}
+.section-tab.active{background:var(--paper);border-color:var(--line);color:var(--accent);box-shadow:0 2px 6px #0000000a;font-weight:650}
+.section-tab::after{content:'';position:absolute;bottom:4px;left:50%;width:17px;height:2px;border-radius:3px;background:var(--accent);transform:translateX(-50%) scaleX(0);opacity:0;transition:transform .2s var(--ease-quiet),opacity .2s}
+.section-tab.active::after{opacity:1;transform:translateX(-50%) scaleX(1)}
+@media(hover:hover) and (pointer:fine){.section-tab:not(.active):hover{background:var(--soft);color:var(--ink)}}
+@media(max-width:600px){.section-tabs{gap:2px;padding:3px}.section-tab{flex-direction:column;gap:5px;min-height:62px;padding:7px 2px 10px;font-size:clamp(10px,2.7vw,12px)}.section-tab svg{width:17px;height:17px}}
+@media(prefers-reduced-motion:reduce){.section-tab,.section-tab::after{transition:none}}
+.ready-letter-cue{grid-column:1/-1;display:grid;grid-template-columns:39px minmax(0,1fr) auto;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:12px;margin-top:3px}
+.ready-letter-cue h3{font-size:clamp(18px,2vw,22px)}
+@media(max-width:600px){.ready-letter-cue{grid-template-columns:39px minmax(0,1fr)}.ready-letter-cue>.button{grid-column:2;justify-self:start}}
+@media(min-width:601px){
+ .resolution-note.has-ready-letter{display:grid;grid-template-columns:39px minmax(0,1fr) auto}
+ .ready-letter-cue .resolution-mark{justify-self:start}
+}
+@media(min-width:601px){
+ .resolution-note .resolution-actions{max-width:48%}
+ .resolution-note.has-ready-letter .resolution-actions{max-width:none}
 }

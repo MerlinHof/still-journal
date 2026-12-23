@@ -1,4 +1,4 @@
-import { esc, attr, safeColor, dateLabel, button, icon, wordCount, attachments } from "./components.js";
+import { esc, attr, safeColor, dateLabel, button, icon, wordCount, attachments, sectionTabs } from "./components.js";
 import { t as translate, quantity } from "./i18n.js";
 import { trackerQuestion, trackerGroup, trackerOption } from "./tracker-language.js";
 export function ritualView({
@@ -30,10 +30,11 @@ export function ritualView({
   return `<div class="ritual"><div class="step-header">${button(translate("‹ Back to today"), 'leave-ritual', 'ghost')}<small>${esc(dateLabel(date))}</small></div><section class="ritual-body"><div class="step-header"><span class="eyebrow">${translate("Daily ritual")}</span><small>${translate('{current} of {total}', {
     current: step + 1,
     total
-  })}</small></div><div class="progress" role="progressbar" aria-label="${esc(translate('Daily ritual'))}" aria-valuenow="${step + 1}" aria-valuemin="1" aria-valuemax="${total}"><div style="width:${(step + 1) / total * 100}%"></div></div><div class="ritual-stages">${[[translate("Check-in"), 0], [translate("Write"), a.length], [translate("Close"), a.length + 1]].filter((_, i) => i || a.length).map(([label, i], ix) => {
-    const selected = ix === 0 && a.length ? step < a.length : step === i;
-    return button(label, 'jump-stage', selected ? 'active' : 'ghost', 'data-step="' + i + '"' + (selected ? ' aria-current="step"' : ''));
-  }).join('')}</div>${content}<div class="ritual-bottom">${button(translate("‹ Previous"), 'previous', 'ghost', step === 0 ? 'disabled' : '')}<div class="row">${step === total - 1
+  })}</small></div><div class="progress" role="progressbar" aria-label="${esc(translate('Daily ritual'))}" aria-valuenow="${step + 1}" aria-valuemin="1" aria-valuemax="${total}"><div style="width:${(step + 1) / total * 100}%"></div></div>${sectionTabs({label:translate('Daily ritual'),action:'jump-stage',kind:'step',className:'ritual-stages',items:[
+    {label:translate('Check-in'),value:0,icon:'checklist',selected:step<a.length},
+    {label:translate('Write'),value:a.length,icon:'feather',selected:step===a.length},
+    {label:translate('Close'),value:a.length+1,icon:'moon',selected:step===a.length+1}
+  ].filter((_,i)=>i||a.length)})}${content}<div class="ritual-bottom">${button(translate("‹ Previous"), 'previous', 'ghost', step === 0 ? 'disabled' : '')}<div class="row">${step === total - 1
     ? button(translate("Close the day"), 'finish', 'primary')
     : !t || t.type === 'multi' || (t.type === 'choice' && e.answers[t.id] != null)
       ? button(translate("Continue"), 'next', 'primary')

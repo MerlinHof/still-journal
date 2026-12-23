@@ -189,7 +189,7 @@ def run():
                     assert b.get_by_role("dialog").bounding_box()["width"] <= 390
                     b.keyboard.press("Escape")
                     a.get_by_role("button",name="Settings",exact=True).click()
-                    expect(a.get_by_text("Still 2.5.0", exact=True)).to_be_visible()
+                    expect(a.get_by_text("Still 2.5.1", exact=True)).to_be_visible()
                     expect(a.get_by_role("link",name="Still on GitHub")).to_have_attribute("href","https://github.com/MerlinHof/still-journal")
                     with a.expect_response(lambda r:r.url.endswith("/api/records") and r.request.method=="PUT" and r.ok):
                         a.locator("#lock-on-reload").check()

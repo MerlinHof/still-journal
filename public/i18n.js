@@ -2,6 +2,13 @@
  * Translate display labels before escaping HTML. Interpolated values are not
  * translated, so a person's name and original writing stay exactly as entered. */
 const messages = {
+ "Resolutions":["Vorsätze", "Résolutions"],
+ "Opened letter":["Geöffneter Brief", "Lettre ouverte"],
+ "Open letter":["Brief öffnen", "Ouvrir la lettre"],
+ "A letter is ready for you":["Ein Brief wartet auf dich", "Une lettre t’attend"],
+ "A dream you made real":["Ein Traum, den du verwirklicht hast", "Un rêve que tu as réalisé"],
+ "A thought worth keeping":["Ein Gedanke, den du festhalten möchtest", "Une pensée à conserver"],
+
  "Life":["Leben", "Vie"],
  "Life view":["Lebensbereich", "Espace de vie"],
  "Notes":["Notizen", "Notes"],

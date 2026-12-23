@@ -35,7 +35,7 @@ export function bucketView(records, {embedded=false} = {}) {
   const {items, completed, open} = bucketStats(records);
   const progress = items.length ? completed.length / items.length * 100 : 0;
   const add = button(icon('plus') + t('Add a wish'), 'new-bucket', 'primary');
-  return (embedded ? '<div class="section-title"><h2>'+t('Bucket list')+'</h2>'+add+'</div>' : header(t('Bucket list'), t('Things you would love to experience.'), add)) +
+  return (embedded ? '' : header(t('Bucket list'), t('Things you would love to experience.'), add)) +
     `<section class="panel bucket-summary"><div class="section-title"><div><div class="eyebrow">${t('Wishes fulfilled')}</div><div class="metric">${completed.length}<span class="bucket-total"> / ${items.length}</span></div></div><span class="bucket-emblem">${icon('compass')}</span></div><div class="bar-track" role="progressbar" aria-label="${attr(t('Wishes fulfilled'))}" aria-valuenow="${completed.length}" aria-valuemin="0" aria-valuemax="${Math.max(1,items.length)}"><i style="width:${progress}%"></i></div></section>
     <div class="stack"><section class="panel"><div class="section-title"><h2>${t('Someday')}</h2><span class="muted small">${quantity(open.length, '{count} wish', '{count} wishes')}</span></div>
     ${open.length ? open.map(row).join('') : `<div class="empty"><p>${t(items.length ? 'Room for new dreams.' : 'What’s something you’ve always wanted to do?')}</p>${button(icon('plus') + t('Add a wish'), 'new-bucket', 'ghost')}</div>`}</section>
@@ -66,9 +66,4 @@ export function bucketMilestones(records, period, {showEmpty = false} = {}) {
 export function bucketMarkdown(records) {
   const items = bucketItems(records);
   return items.length ? '# ' + t('Bucket list') + '\n\n' + items.map(item => '- [' + (item.completed ? 'x' : ' ') + '] ' + item.title.replace(/[\r\n]+/g,' ') + (item.completedOn ? ' (' + item.completedOn + ')' : '')).join('\n') : '';
-}
-export function bucketCue(records) {
-  const {items, open} = bucketStats(records);
-  return {mode:'bucket', icon:'compass', title:items.length && open.length ? 'A little room for adventure' : 'What would you love to do someday?',
-    body:open.length ? 'Is there a wish you could make room for soon?' : 'Save a few dreams for the years ahead.', action:'Bucket list'};
 }

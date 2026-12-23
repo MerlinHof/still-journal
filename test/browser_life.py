@@ -25,7 +25,7 @@ def run():
                         page.add_init_script("""{
                           const NativeDate = Date;
                           globalThis.Date = class extends NativeDate {
-                            constructor(...args) {super(...(args.length?args:['2026-12-23T12:00:00']));}
+                            constructor(...args) {super(...(args.length?args:[globalThis.stillDate || '2026-12-23T12:00:00']));}
                           };
                           globalThis.Date.now=NativeDate.now;
                         }""")
@@ -38,7 +38,9 @@ def run():
                     expect(a.locator(".nav [data-route=life]")).to_be_visible(timeout=20000)
                     a.locator(".nav [data-route=life]").click()
                     expect(a.locator(".life-tabs [data-mode=bucket]")).to_have_attribute("aria-current","page")
+                    expect(a.locator(".page-head h1")).to_have_text("Bucket list")
                     a.locator(".life-tabs [data-mode=notes]").click()
+                    expect(a.locator(".page-head h1")).to_have_text("Notes")
                     def add(title, typ):
                         a.get_by_role("button",name="New note",exact=True).first.click()
                         a.locator("#new-note-form [name=title]").fill(title)
@@ -117,6 +119,20 @@ def run():
                     b.get_by_role("button",name="Remove",exact=True).click()
                     b.get_by_role("dialog").get_by_role("button",name="Remove",exact=True).click()
                     expect(b.locator(".note-card")).to_have_count(2)
+                    b.evaluate("globalThis.stillDate='2027-01-03T12:00:00'")
+                    b.locator(".nav [data-route=today]").tap()
+                    expect(b.locator(".resolution-note h2")).to_have_text("A letter is ready for you")
+                    b.screenshot(path="/tmp/still-today-letter-mobile.png",animations="disabled")
+                    b.evaluate("globalThis.stillDate='2027-01-03T12:00:00'")
+                    b.locator(".nav [data-route=today]").tap()
+                    expect(b.locator(".resolution-note h2")).to_have_text("A letter is ready for you")
+                    expect(b.locator(".resolution-note")).not_to_contain_text("Private future writing.")
+                    b.locator(".resolution-note [data-action=read-letter]").tap()
+                    expect(b.locator(".page-head h1")).to_have_text("Future letters")
+                    expect(b.locator(".letter-card")).to_contain_text("Private future writing.")
+                    expect(b.locator(".letter-card")).to_contain_text("Opened letter")
+                    b.locator(".nav [data-route=today]").tap()
+                    expect(b.get_by_text("A letter is ready for you")).to_have_count(0)
                     assert not errors,errors
                     print("PASS: Life routes, notes of all kinds, search, auto-save, sync, reload, delete and mobile layout")
                     browser.close()
