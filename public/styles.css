@@ -265,7 +265,7 @@ dialog::backdrop{background:color-mix(in srgb,#21172e 56%,transparent);backdrop-
  .main{padding:28px 18px calc(var(--dock-height) + var(--dock-bottom) + 22px)}
  .sidebar{z-index:10;position:fixed;inset:auto max(12px,env(safe-area-inset-right)) calc(var(--dock-bottom) + var(--keyboard-inset,0px)) max(12px,env(safe-area-inset-left));display:block;width:auto;max-width:420px;height:var(--dock-height);margin-inline:auto;padding:4px;border:1px solid var(--line);border-radius:23px;background:linear-gradient(155deg,color-mix(in srgb,var(--paper) 95%,transparent),color-mix(in srgb,var(--shelf) 93%,transparent));box-shadow:0 6px 24px #291b3833,0 1px 3px #291b381a;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);overflow:visible}
  .sidebar>.brand-block,.sidebar>.sidebar-date,.sidebar>.sidebar-bottom{display:none}
- .nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+ .nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
  .nav button{min-width:0;min-height:50px;border-radius:17px;padding:3px 1px;justify-content:center;flex-direction:column;gap:3px;text-align:center;font-size:clamp(10px,2.7vw,11px);line-height:1.15}
  .nav button:active:enabled{background:var(--soft);color:var(--accent)}
  .nav .symbol svg{width:19px;height:19px}
@@ -349,3 +349,43 @@ input[type=checkbox]:not(.switch):checked::before{scale:1;opacity:1}
  }
  :root:not([data-theme=dark]) .resolution-mark{background:#e2eadb;box-shadow:none}
 }
+
+/* Bucket list uses the shared panel, button, checkbox and typography system. */
+.bucket-summary{margin-bottom:var(--space-card)}
+.bucket-total{font:400 .5em var(--sans);color:var(--muted)}
+.bucket-emblem{display:grid;place-items:center;width:58px;height:58px;border-radius:20px;background:linear-gradient(145deg,var(--soft),var(--paper));color:var(--accent)}
+.bucket-emblem svg{width:32px;height:32px}
+.bucket-summary .bar-track{height:9px}
+.bucket-summary .bar-track i{border-radius:10px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 70%,var(--paper)),var(--accent));transition:width .3s var(--ease-quiet)}
+.bucket-row{display:flex;align-items:center;gap:8px;min-height:54px;padding:8px 0}
+.bucket-row+.bucket-row{border-top:1px solid var(--line)}
+.bucket-check{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:44px;cursor:pointer;font-size:15px}
+.bucket-check input[type=checkbox]{flex:none;width:21px;height:21px;border-radius:6px;border:1px solid var(--muted)}
+.bucket-title{overflow-wrap:anywhere}
+.bucket-check:has(input:checked) .bucket-title{color:var(--muted)}
+.bucket-date{font-size:12px;justify-content:flex-start}
+.bucket-milestones{margin-top:var(--space-card)}
+.bucket-moment-list{list-style:none;padding:0;margin:0}
+.bucket-moment-list li{display:flex;align-items:center;gap:12px;padding:9px 0}
+.bucket-moment-list li+li{border-top:1px solid var(--line)}
+.bucket-moment-list strong{font-weight:560;display:block}
+.bucket-moment-list small{display:block}
+.bucket-moment-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--accent)}
+.bucket-moment-icon svg{width:15px;height:15px}
+.bucket-undated{display:block;margin-top:12px}
+@media(max-width:600px){
+ .bucket-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px}
+ .bucket-row .bucket-date{grid-column:1;grid-row:2;margin-left:33px;min-height:34px;padding:4px 0;max-width:100%;white-space:normal;text-align:left}
+ .bucket-row [data-action=edit-bucket]:not(.bucket-date){grid-column:2;grid-row:1}
+}
+.year-tools+.bucket-milestones{margin-top:0}
+@media(max-width:760px){
+ .nav button{gap:2px;display:grid;grid-template-rows:20px 24px;align-content:center;justify-items:center;min-height:50px}
+ .nav-label{white-space:normal;line-height:1.06;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;align-self:center}
+}
+.bucket-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin:12px 0 18px}
+.bucket-months>div{display:grid;grid-template-rows:20px 62px auto;justify-items:center;min-width:0;font-size:12px;color:var(--muted)}
+.bucket-month-track{display:flex;align-items:end;width:min(22px,70%);height:100%;border-radius:8px;background:var(--soft);overflow:hidden}
+.bucket-month-track i{display:block;width:100%;border-radius:8px;background:linear-gradient(0deg,color-mix(in srgb,var(--accent) 78%,var(--paper)),var(--accent))}
+.bucket-months small{font-size:clamp(8px,2.1vw,11px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:5px}
+.bucket-moment-date{display:block;color:var(--muted);font-size:12px;border:0;padding:2px 0;background:none;text-align:left;text-decoration:underline;text-underline-offset:3px}

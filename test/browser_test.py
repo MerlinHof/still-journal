@@ -244,7 +244,7 @@ def run(screenshots):
                 mp.get_by_role("button",name="Sign in",exact=True).click()
                 mp.get_by_role("heading",name="Hello, Alex.",exact=True).wait_for(timeout=60000)
                 mp.get_by_text("Mood · Wonderful",exact=True).wait_for(timeout=10000)
-                assert mp.locator(".nav button").count()==5
+                assert mp.locator(".nav button").count()==6
                 for extra in [".sidebar-date",".sidebar .brand-block",".sidebar-bottom"]:
                     assert not mp.locator(extra).is_visible()
                 bar=mp.locator(".sidebar").bounding_box()

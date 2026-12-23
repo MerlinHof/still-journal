@@ -1,3 +1,4 @@
+import { bucketPrefix, bucketItems, bucketView, bucketForm, bucketMilestones, bucketMarkdown, validBucketDate } from './bucket-list.js';
 import { todayCue } from './today-cues.js';
 import { resolutionId, resolutionArchive, resolutionGoals, resolutionGoalRow, resolutionTitle } from "./resolutions.js";
 import { insightsView } from "./reflection.js";
@@ -137,7 +138,7 @@ let pressedPointer = null, pointerReleaseTimer, refreshPending = false;
 function flushBackgroundRefresh() {
   if (!refreshPending || pressedPointer !== null) return;
   refreshPending = false;
-  if (vaultReady && vault?.user && !(route === 'archive' && archiveMode === 'resolutions' && resolutionEditor) && ['today', 'plots', 'archive', 'insights'].includes(route) && !document.activeElement?.matches('input,textarea,select,[aria-expanded=true],[role=option]') && !modal.open) render();
+  if (vaultReady && vault?.user && !(route === 'archive' && archiveMode === 'resolutions' && resolutionEditor) && ['today', 'plots', 'archive', 'bucket', 'insights'].includes(route) && !document.activeElement?.matches('input,textarea,select,[aria-expanded=true],[role=option]') && !modal.open) render();
 }
 function requestBackgroundRefresh() {
   refreshPending = true;
@@ -229,7 +230,7 @@ function auth() {
     }
   };
 }
-const nav = [['today', 'Today'], ['plots', 'Your year'], ['archive', 'Journal'], ['insights', 'Insights'], ['settings', 'Settings']];
+const nav = [['today', 'Today'], ['plots', 'Your year'], ['archive', 'Journal'], ['bucket', 'Bucket list'], ['insights', 'Insights'], ['settings', 'Settings']];
 function shell(content) {
   const section = route === 'ritual' ? 'today' : route === 'entry' ? 'archive' : route;
   return `<div class="layout" data-view="${section}"><aside class="sidebar">
@@ -246,7 +247,7 @@ function today() {
     entry,
     allEntries,
     trackers,
-    cue: todayCue(id => vault.get(id), settings())
+    cue: todayCue(id => vault.get(id), settings(), new Date(), vault.records)
   });
 }
 function openDate(d, resume = false) {
@@ -261,7 +262,7 @@ function openDate(d, resume = false) {
 }
 function readDay(d) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > dateKey()) return;
-  if (!vault.get('entry:' + d)) {
+  if (!vault.get('entry:' + d) && !bucketItems(vault.records).some(item=>item.completedOn===d)) {
     openDate(d);
     return;
   }
@@ -278,6 +279,7 @@ function readDay(d) {
 }
 function entryView() {
   const e = entry();
+  if (!vault.get('entry:' + date)) return header(esc(dateLabel(date)), '', button(t('Edit this day'), 'edit-day', 'primary')) + bucketMilestones(vault.records, date);
   let html = header(esc(e.memory || translate("Daily journal")), esc(dateLabel(date)) + ' · ' + (e.completed ? translate("Completed") : translate("Draft")), '<div class="row">' + button(translate("Edit this day"), 'edit-day', 'primary') + button(translate("Move to trash"), 'trash-day', 'ghost') + '</div>');
   html += '<div class="row spread" style="margin-bottom:20px">' + button(translate("‹ Previous day"), 'day-prev') + button(translate("Next day ›"), 'day-next', '', date >= dateKey() ? 'disabled' : '') + "</div><div class=\"stack\"><section class=\"panel\"><h2>" + translate("Observations") + "</h2>";
   for (const [id, val] of Object.entries(e.answers || {})) html += '<div class="summary-row"><div><strong>' + esc(trackerName(trackers().find(t => t.id === id)) || id) + '</strong>' + (e.notes?.[id] ? '<p class="muted small">' + esc(e.notes[id]) + '</p>' : '') + '</div><span class="tag">' + esc(answerLabel(trackers().find(t => t.id === id), val)) + '</span></div>';
@@ -285,7 +287,7 @@ function entryView() {
   html += '</section>';
   for (const [label, value] of [[translate("Reflection"), e.reflection], [translate("Journal"), e.text], [translate("One thing to remember"), e.memory], [translate("A thing you feel grateful for"), e.grateful], [translate("Intention for tomorrow"), e.intention]]) if (value) html += '<section class="panel"><h2>' + label + '</h2><p class="serif" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;font-size:20px;margin-top:14px">' + esc(value) + '</p></section>';
   if (e.attachments?.length) html += "<section class=\"panel\"><h2>" + translate("Memories") + "</h2>" + attachments(e, false) + '</section>';
-  return html + '</div>';
+  return html + bucketMilestones(vault.records, date) + '</div>';
 }
 function ritual() {
   return ritualView({
@@ -343,7 +345,7 @@ function plots() {
   return header(translate("Your year"), '', `<div class="row period-control">${button('‹', 'year-prev')}<strong>${year}</strong>${button('›', 'year-next', '', year >= new Date().getFullYear() ? 'disabled' : '')}</div>`) + `<div class="year-tools"><div class="year-primary">${model.controls({
     group: plotGroup,
     sort: plotSort
-  })}</div><div class="year-secondary">${button(translate("Compare previous year"), 'compare')}${button(translate("Customize trackers"), 'nav', 'ghost', 'data-route="settings"')}</div></div><div class="cards carpet-cards">${items.map((item, i) => model.render(item, false, year, null, {
+  })}</div><div class="year-secondary">${button(translate("Compare previous year"), 'compare')}${button(translate("Customize trackers"), 'nav', 'ghost', 'data-route="settings"')}</div></div>${bucketMilestones(vault.records, String(year))}<div class="cards carpet-cards">${items.map((item, i) => model.render(item, false, year, null, {
     reorder: plotSort === 'order',
     up: items[i - 1]?.id,
     down: items[i + 1]?.id
@@ -364,6 +366,7 @@ function movePlot(id, target, direction) {
 }
 installCarpetReorder(root, movePlot);
 function calendar() {
+  const milestones = new Set(bucketItems(vault.records).filter(item=>item.completedOn).map(item=>item.completedOn));
   const first = new Date(archiveYear, month, 1),
     offset = (first.getDay() + 6) % 7,
     num = new Date(archiveYear, month + 1, 0).getDate();
@@ -379,8 +382,8 @@ function calendar() {
     length: num
   }, (_, i) => {
     const k = dateKey(new Date(archiveYear, month, i + 1)),
-      e = entry(k);
-    return `<button class="day ${vault.get('entry:' + k) ? 'filled' : ''} ${k === dateKey() ? 'today' : ''}" data-action="open-date" aria-label="${esc(dateLabel(k))}" data-date="${k}" ${k > dateKey() ? 'disabled' : ''}>${i + 1}<small>${e.completed ? '✓' : vault.get('entry:' + k) ? '·' : ''}</small></button>`;
+      e = entry(k), milestone = milestones.has(k);
+    return `<button class="day ${vault.get('entry:' + k) ? 'filled' : ''} ${k === dateKey() ? 'today' : ''}" data-action="open-date" aria-label="${esc(dateLabel(k) + (milestone ? ' · ' + t('Bucket list moments') : ''))}" data-date="${k}" ${k > dateKey() ? 'disabled' : ''}>${i + 1}<small>${e.completed ? '✓' : vault.get('entry:' + k) ? '·' : ''}${milestone ? ' ✦' : ''}</small></button>`;
   }).join('')}</div></div>`;
 }
 function searchEntries() {
@@ -422,7 +425,7 @@ function settingsView() {
     groups = [...new Set(catalog.map(t => t.group))];
   return header(translate("Make it yours")) + `<section class="panel settings-group"><h2>${translate("Preferences")}</h2><div class="row spread" style="margin-top:15px"><label for="display-name">${translate("Your first name")}</label><input id="display-name" value="${attr(s.name || '')}" placeholder="${esc(translate("Optional"))}"></div><div class="row spread" style="margin-top:15px"><label for="theme">${translate("Appearance")}</label><select id="theme">${['auto', 'light', 'dark'].map(x => `<option value="${x}" ${s.theme === x ? 'selected' : ''}>${translate(x[0].toUpperCase() + x.slice(1))}</option>`).join('')}</select></div><div class="row spread" style="margin-top:15px"><label for="language">${translate("Language")}</label><select id="language"><option value="auto" ${(s.language ?? languagePreference()) === 'auto' ? 'selected' : ''}>${translate("Browser default")}</option>${[['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français']].map(([value, label]) => `<option value="${value}" ${(s.language ?? languagePreference()) === value ? 'selected' : ''}>${label}</option>`).join('')}</select></div></section><section class="panel settings-group"><div class="section-title"><h2>${translate("Daily trackers")}</h2>${button(translate("New tracker"), 'new-tracker', 'primary')}</div><p class="muted small">${translate("Only enabled trackers appear in the ritual. Turning one off preserves its history.")}</p>${groups.map(g => `<details class="tracker-group" data-group="${attr(g)}"><summary>${esc(trackerGroup(g))}</summary>${catalog.filter(t => t.group === g).map(t => `<div class="tracker-row"><div><strong>${esc(trackerName(t))}</strong><p>${esc(trackerQuestion(t))}${t.condition ? " " + translate("· Conditional") : ''}${t.hidden ? " " + translate("· Hidden plot") : ''}</p></div><div class="row"><input class="switch" type="checkbox" data-tracker-toggle="${attr(t.id)}" aria-label="${attr(translate('Enable {tracker}', {
     tracker: trackerName(t)
-  }))}" ${t.active ? 'checked' : ''}>${button(translate("Edit"), 'edit-tracker', 'ghost', 'data-id="' + attr(t.id) + '"')}</div></div>`).join('')}</details>`).join('')}</section><section class="panel settings-group"><h2>${translate("Daily ritual reminder")}</h2><p class="muted small">${translate("An optional quiet reminder in your own calendar. No streaks or missed-day notifications.")}</p><div class="row" style="margin-top:12px"><input type="time" id="reminder-time" value="21:00" aria-label="${esc(translate("Reminder time"))}">${button(translate("Add daily calendar reminder"), 'reminder')}</div></section><section class="panel settings-group"><h2>${translate("Account & privacy")}</h2><p class="muted" style="margin:10px 0">${esc(vault.user.email)} · ${esc(t(status))}</p><label class="row spread privacy-setting"><span><strong>${t("Lock on every reload")}</strong><small>${t("Require your password each time Still opens or reloads, on every device.")}</small></span><input id="lock-on-reload" class="switch" type="checkbox" ${s.lockOnReload === true ? 'checked' : ''}></label><div class="row">${button(translate("Sync now"), 'sync')}${button(translate("Review conflicts"), 'conflicts')}${vault.recoveredDrafts().length ? button(translate("Recovered drafts"), 'recovered-drafts') : ''}${button(translate("Encrypted backup"), 'export-encrypted')}${button(translate("Restore backup"), 'import-backup')}${button(translate("Export JSON"), 'export-json')}${button(translate("Export Markdown"), 'export-md')}${button(translate("Print / PDF"), 'print')}${button(translate("Lock / reauthenticate"), 'lock') + button(translate("Sign out"), 'logout', 'danger')}</div><input id="backup-input" type="file" accept="application/json,.json" hidden><p class="muted small" style="margin-top:12px">${translate("Your encrypted offline vault is saved on this browser. Signing out locks that encrypted copy. The encrypted backup is password-protected. JSON, Markdown and printed copies are not. Only your password unlocks journal contents. The server stores ciphertext, not journal keys.")}</p></section><section class="panel settings-group about-still"><div class="about-mark">${icon('sprig')}</div><div><h2>${translate("About Still")}</h2><p><strong>Still 2.3.10</strong> · <time datetime="2026-12">${translate("December 2026")}</time></p><p class="muted small">${translate("Created by GPT-6.2 Sol under the supervision of Merlin Hof.")}</p><a class="about-link" href="https://github.com/MerlinHof/still-journal" target="_blank" rel="noopener noreferrer">${t("Still on GitHub")}</a></div></section>`;
+  }))}" ${t.active ? 'checked' : ''}>${button(translate("Edit"), 'edit-tracker', 'ghost', 'data-id="' + attr(t.id) + '"')}</div></div>`).join('')}</details>`).join('')}</section><section class="panel settings-group"><h2>${translate("Daily ritual reminder")}</h2><p class="muted small">${translate("An optional quiet reminder in your own calendar. No streaks or missed-day notifications.")}</p><div class="row" style="margin-top:12px"><input type="time" id="reminder-time" value="21:00" aria-label="${esc(translate("Reminder time"))}">${button(translate("Add daily calendar reminder"), 'reminder')}</div></section><section class="panel settings-group"><h2>${translate("Account & privacy")}</h2><p class="muted" style="margin:10px 0">${esc(vault.user.email)} · ${esc(t(status))}</p><label class="row spread privacy-setting"><span><strong>${t("Lock on every reload")}</strong><small>${t("Require your password each time Still opens or reloads, on every device.")}</small></span><input id="lock-on-reload" class="switch" type="checkbox" ${s.lockOnReload === true ? 'checked' : ''}></label><div class="row">${button(translate("Sync now"), 'sync')}${button(translate("Review conflicts"), 'conflicts')}${vault.recoveredDrafts().length ? button(translate("Recovered drafts"), 'recovered-drafts') : ''}${button(translate("Encrypted backup"), 'export-encrypted')}${button(translate("Restore backup"), 'import-backup')}${button(translate("Export JSON"), 'export-json')}${button(translate("Export Markdown"), 'export-md')}${button(translate("Print / PDF"), 'print')}${button(translate("Lock / reauthenticate"), 'lock') + button(translate("Sign out"), 'logout', 'danger')}</div><input id="backup-input" type="file" accept="application/json,.json" hidden><p class="muted small" style="margin-top:12px">${translate("Your encrypted offline vault is saved on this browser. Signing out locks that encrypted copy. The encrypted backup is password-protected. JSON, Markdown and printed copies are not. Only your password unlocks journal contents. The server stores ciphertext, not journal keys.")}</p></section><section class="panel settings-group about-still"><div class="about-mark">${icon('sprig')}</div><div><h2>${translate("About Still")}</h2><p><strong>Still 2.4.0</strong> · <time datetime="2026-12">${translate("December 2026")}</time></p><p class="muted small">${translate("Created by GPT-6.2 Sol under the supervision of Merlin Hof.")}</p><a class="about-link" href="https://github.com/MerlinHof/still-journal" target="_blank" rel="noopener noreferrer">${t("Still on GitHub")}</a></div></section>`;
 }
 let renderedRoute = '';
 setLanguage(languagePreference(), {
@@ -445,6 +448,7 @@ function render() {
     entry: entryView,
     plots,
     archive,
+    bucket: () => bucketView(vault.records),
     insights,
     settings: settingsView
   }[route] || today;
@@ -468,6 +472,45 @@ function showModal(title, html) {
   enhanceSelects(modal);
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
+}
+function editBucket(id) {
+  const owner = vault, original = id ? owner.get(id) : null;
+  if (id && (!id.startsWith(bucketPrefix) || !original || original.deleted)) return;
+  const item = id ? bucketItems(owner.records).find(x => x.id === id) : null;
+  showModal(t(id ? 'Edit wish' : 'Add a wish'), bucketForm(item));
+  const form = $('#bucket-form'), completed = form.elements.completed, when = form.elements.completedOn;
+  completed.onchange = () => {
+    $('#bucket-date-field').hidden = !completed.checked;
+    when.disabled = !completed.checked;
+  };
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    if (vault !== owner || !vaultReady) return;
+    const title = form.elements.title.value.trim(), completedOn = completed.checked ? when.value : '';
+    if (!title || title.length > 500) return;
+    if (completedOn && !validBucketDate(completedOn)) {
+      form.querySelector('.error').textContent = t('Choose a valid date, not in the future.');
+      return;
+    }
+    const data = {title, completed:completed.checked, completedOn, createdAt:original?.createdAt || Date.now()};
+    const key = id || bucketPrefix + crypto.randomUUID();
+    const submit = form.querySelector('[type=submit]');
+    submit.disabled = true;
+    try {
+      // Each wish is a separate encrypted record. Never silently overwrite
+      // an edit which arrived from another device while this dialog was open.
+      if (id && owner.get(id) !== original) {
+        owner.keepDraft(key, data);
+        await owner.persistEdit();
+        form.querySelector('.error').textContent = t('This wish changed on another device. Your edit is in Recovered drafts.');
+        return;
+      }
+      await owner.set(key, data);
+      if (vault === owner && form.isConnected) {modal.close();render();}
+    } catch (error) {form.querySelector('.error').textContent = t(error.message);}
+    finally {submit.disabled = false;}
+  };
+  form.elements.title.focus();
 }
 function trackerForm(t) {
   editingTracker = t ? structuredClone(t) : {
@@ -581,7 +624,7 @@ async function restoreBackup(file) {
     const parsed = JSON.parse(await file.text()),
       records = await vault.importEncrypted(parsed);
     if (!records || typeof records !== 'object' || Array.isArray(records)) throw Error(translate("Invalid backup."));
-    const entries = Object.entries(records).filter(([id, r]) => /^(entry:\d{4}-\d{2}-\d{2}|month:\d{4}-\d{2}|settings|resolution:\d{4}|tracker-deletion:[a-z0-9-]+|chapter:[a-z0-9-]+|letter:[a-z0-9-]+)$/i.test(id) && r?.data && typeof r.data === 'object' && !vault.get(id));
+    const entries = Object.entries(records).filter(([id, r]) => /^(entry:\d{4}-\d{2}-\d{2}|month:\d{4}-\d{2}|settings|resolution:\d{4}|tracker-deletion:[a-z0-9-]+|chapter:[a-z0-9-]+|letter:[a-z0-9-]+|bucket:[a-z0-9-]+)$/i.test(id) && r?.data && typeof r.data === 'object' && !vault.get(id));
     showModal(translate("Restore encrypted backup"), '<p>' + translate(entries.length === 1 ? 'Restore one missing record. Existing records will not be overwritten.' : 'Restore {count} missing records. Existing records will not be overwritten.', {
       count: entries.length
     }) + '</p><div class="row">' + button(translate("Restore missing records"), 'confirm-restore', 'primary') + '</div>');
@@ -612,7 +655,7 @@ function exportMarkdown() {
   const pages = allEntries().reverse().map(e => '# ' + e.date + '\n\n' + Object.entries(e.answers || {}).map(([id, v]) => '- ' + (trackers().find(t => t.id === id)?.name || id) + ': ' + v).join('\n') + '\n\n## Reflection\n' + e.reflection + '\n\n## Journal\n' + e.text + '\n\n## Memory\n' + e.memory + '\n\n## Intention\n' + e.intention).join('\n\n---\n\n');
   const resolutions = Object.entries(vault.records).filter(([id, row]) => /^resolution:\d{4}$/.test(id) && resolutionGoals(row.data).length)
     .sort(([a],[b]) => a.localeCompare(b)).map(([id,row]) => '# ' + resolutionTitle(Number(id.slice(11))) + '\n\n' + resolutionGoals(row.data).map(g => '## ' + g.title + (g.note ? '\n\n' + g.note : '')).join('\n\n'));
-  return [pages, ...resolutions].filter(Boolean).join('\n\n---\n\n');
+  return [pages, ...resolutions, bucketMarkdown(vault.records)].filter(Boolean).join('\n\n---\n\n');
 }
 async function addAttachment(file) {
   if (!file) return;
@@ -788,8 +831,28 @@ document.addEventListener('click', async ev => {
         render();
         window.scrollTo(0, 0);
         break;
+      case 'new-bucket':
+      case 'edit-bucket':
+        editBucket(a === 'edit-bucket' ? b.dataset.id : null);
+        break;
+      case 'delete-bucket': {
+        const id = b.dataset.id;
+        const item = vault.get(id);
+        if (!id?.startsWith(bucketPrefix) || !item || item.deleted) break;
+        showModal(t('Remove this wish?'), '<p class="muted">' + esc(item.title) + '</p><div class="row">' +
+          button(t('Cancel'), 'close-modal') + button(t('Remove'), 'confirm-delete-bucket', 'danger', 'data-id="' + attr(id) + '"') + '</div>');
+        break;
+      }
+      case 'confirm-delete-bucket': {
+        const id = b.dataset.id, item = vault.get(id);
+        if (!id?.startsWith(bucketPrefix) || !item || item.deleted) break;
+        await vault.set(id, {...item, deleted:true});
+        modal.close(); render();
+        break;
+      }
       case 'today-journal': {
         const mode = b.dataset.mode;
+        if (mode === 'bucket') {route = 'bucket'; render(); window.scrollTo(0,0); break;}
         if (!['letters', 'chapters', 'calendar'].includes(mode)) break;
         resolutionEditor = null;
         archiveMode = mode;
@@ -1211,7 +1274,7 @@ document.addEventListener('click', async ev => {
         download('still-journal.md', 'text/markdown', exportMarkdown());
         break;
       case 'print':
-        showModal(translate("Printable journal"), allEntries().reverse().map(e => `<article><h2>${esc(e.date)}</h2><p style="white-space:pre-wrap">${esc([e.reflection, e.text, e.memory, e.grateful, e.intention].filter(Boolean).join('\n\n'))}</p></article><hr>`).join('') + `<div class="row">${button(translate("Print / save PDF"), 'print-now', 'primary')}</div>`);
+        showModal(translate("Printable journal"), allEntries().reverse().map(e => `<article><h2>${esc(e.date)}</h2><p style="white-space:pre-wrap">${esc([e.reflection, e.text, e.memory, e.grateful, e.intention].filter(Boolean).join('\n\n'))}</p></article><hr>`).join('') + (bucketMarkdown(vault.records) ? '<article><pre style="white-space:pre-wrap">' + esc(bucketMarkdown(vault.records)) + '</pre></article>' : '') + `<div class="row">${button(translate("Print / save PDF"), 'print-now', 'primary')}</div>`);
         break;
       case 'print-now':
         window.print();
@@ -1285,7 +1348,18 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', async ev => {
   const x = ev.target;
   if (!vaultReady || !vault?.user) return;
-  if (x.id === 'lock-on-reload') {
+  if (x.dataset.bucketToggle) {
+    const id = x.dataset.bucketToggle, item = vault.get(id);
+    if (!id.startsWith(bucketPrefix) || !item || item.deleted) return;
+    try {
+      // Quick check-off uses today; editing can replace or remove the date.
+      await vault.set(id, {...item, completed:x.checked, completedOn:x.checked ? dateKey() : ''});
+      if (route === 'bucket') {
+        render();
+        root.querySelector('[data-bucket-toggle="' + CSS.escape(id) + '"]')?.focus({preventScroll:true});
+      }
+    } catch (error) {toast(t(error.message));render();}
+  } else if (x.id === 'lock-on-reload') {
     x.disabled = true;
     const owner = vault;
     try {

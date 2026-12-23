@@ -93,6 +93,8 @@ Still’s light theme pairs ivory paper and moss ink with a lake illustration in
 
 In **Journal → New Year’s resolutions**, keep one goal per line; edits save automatically to your encrypted journal. Today keeps next year’s goals within reach all December, and dismissing the banner hides it for the rest of that day. Outside December, Today offers this year’s goals if you haven’t written any yet. During the year, Still occasionally resurfaces one line in Today; there are no notifications or progress scores. Today also shows a rolling seven-day strip on both mobile and desktop, and an occasional Saturday prompt for future letters, chapters, or looking back. December stays focused on resolutions.
 
+**Bucket list** is a private place for experiences you would love to have. Check off a wish, edit or remove its optional completion date, and revisit dated milestones in Your Year, monthly Insights and the corresponding journal day. Undated completions count on the bucket list but not in date-based statistics. Every wish is its own encrypted record, synced and backed up like your journal. A gentle invitation appears in the rotating Today cue outside December.
+
 In **Settings → Account & privacy**, **Lock on every reload** makes Still require your journal password on every launch and refresh. The preference syncs as part of your encrypted settings. Automatic unlock checks the synced preference and asks for your password if the device cannot check it online; password unlock still works offline with an existing encrypted copy.
 
 ## End-to-end encryption

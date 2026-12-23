@@ -1,3 +1,4 @@
+import { bucketMilestones } from './bucket-list.js';
 import { esc, attr, safeColor, button, header, wordCount, entryList } from "./components.js";
 import { renderInsightCharts } from "./insight-charts.js";
 import { recurringWords, distribution, observedMood } from "./insights.js";
@@ -33,6 +34,7 @@ export function insightsView({
     });
   return header(translate("Reflections"), '', `<div class="row period-control">${button('‹', 'insight-prev')}<strong>${esc(monthLabel)}</strong>${button('›', 'insight-next', '', insightMonth >= dateKey().slice(0, 7) ? 'disabled' : '')}</div>`) + `<div class="insight-metrics"><section class="panel"><div class="eyebrow">${translate("This month")}</div><div class="metric">${m.filter(e => e.completed).length}</div><p>${translate("Completed journal days")}</p></section><section class="panel"><div class="eyebrow">${translate("Words this month")}</div><div class="metric">${m.reduce((n, e) => n + wordCount(e.text) + wordCount(e.reflection), 0).toLocaleString(locale())}</div><p>${translate("Written at your own pace")}</p></section><section class="panel"><div class="eyebrow">${translate("Your archive")}</div><div class="metric">${done.length}</div><p>${translate("Days remembered")}</p></section></div>
  <section class="panel reflection-panel"><div class="section-title"><div><h2>${translate("Monthly reflection")}</h2><p class="muted">${esc(monthLabel)}</p></div>${button(review.changed || review.mattered ? translate("Revisit reflection") : translate("Reflect on the month"), 'month-review', 'primary')}</div>${review.mattered ? '<p class="journal-excerpt">' + esc(review.mattered) + '</p>' : "<p class=\"muted\">" + translate("What changed, what mattered, and how did you feel this month?") + "</p>"}</section>
+ ${bucketMilestones(vault.records, insightMonth)}
  ${renderInsightCharts({
     entries: arr,
     trackers: trackers(),
